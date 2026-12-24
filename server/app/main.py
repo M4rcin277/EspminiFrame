@@ -2,13 +2,14 @@ import mimetypes
 
 import uvicorn
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import WEB_DIR, Settings, load_settings
 from app.db import init_db
+from app.errors import UserError
 from app.routes import page
-from app.services.photos import PhotoError
 
 mimetypes.add_type("text/javascript", ".js")
 
@@ -25,9 +26,13 @@ def create_app(settings: Settings) -> FastAPI:
     def health():
         return {"status": "ok"}
 
-    @app.exception_handler(PhotoError)
-    def show_photo_error(request, error: PhotoError):
+    @app.exception_handler(UserError)
+    def show_user_error(request, error: UserError):
         return JSONResponse({"error": error.code, "message": error.message}, error.status)
+
+    @app.exception_handler(RequestValidationError)
+    def show_validation_error(request, error: RequestValidationError):
+        return JSONResponse({"error": "invalid", "message": "Nieprawidłowe dane."}, 422)
 
     @app.get("/", include_in_schema=False)
     def index():

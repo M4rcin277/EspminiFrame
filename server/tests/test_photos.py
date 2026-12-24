@@ -54,11 +54,11 @@ def test_too_many_pixels_are_rejected(client, make_image):
 
 
 def test_list_shows_newest_first(client, make_image):
-    assert client.get("/api/photos").json() == {"photos": []}
+    assert client.get("/api/state").json()["photos"] == []
     upload(client, make_image(), "Kot.jpg")
     upload(client, make_image(), "Jezioro.jpg")
 
-    photos = client.get("/api/photos").json()["photos"]
+    photos = client.get("/api/state").json()["photos"]
 
     assert [photo["name"] for photo in photos] == ["Jezioro", "Kot"]
 
@@ -68,7 +68,7 @@ def test_deleted_photo_leaves_list_and_disk(client, settings, make_image):
 
     assert client.delete(f"/api/photos/{photo_id}").status_code == 204
 
-    assert client.get("/api/photos").json() == {"photos": []}
+    assert client.get("/api/state").json()["photos"] == []
     assert saved_files(settings) == []
     assert list(settings.previews_dir.iterdir()) == []
 
@@ -87,3 +87,32 @@ def test_preview_is_small_jpeg(client, make_image):
 
     assert response.headers["content-type"] == "image/jpeg"
     assert Image.open(io.BytesIO(response.content)).size == (640, 480)
+
+
+def test_photo_can_leave_the_show(client, make_image):
+    photo_id = upload(client, make_image()).json()["id"]
+
+    client.patch(f"/api/photos/{photo_id}", json={"in_show": False})
+
+    assert client.get("/api/state").json()["photos"][0]["in_show"] is False
+
+
+def test_saved_crop_looks_like_tried_crop(client, make_image):
+    photo_id = upload(client, make_image(900, 300)).json()["id"]
+    before = client.get(f"/api/photos/{photo_id}/preview").content
+    crop = {"mode": "whole", "x": 50, "y": 50, "zoom": 100}
+
+    tried = client.get(f"/api/photos/{photo_id}/try-crop", params=crop).content
+    assert client.get(f"/api/photos/{photo_id}/preview").content == before
+
+    assert client.patch(f"/api/photos/{photo_id}", json={"crop": crop}).status_code == 204
+    assert client.get(f"/api/photos/{photo_id}/preview").content == tried
+    assert client.get("/api/state").json()["photos"][0]["crop"] == crop
+
+
+def test_wrong_crop_is_rejected(client, make_image):
+    photo_id = upload(client, make_image()).json()["id"]
+
+    response = client.patch(f"/api/photos/{photo_id}", json={"crop": {"zoom": 999}})
+
+    assert response.status_code == 422

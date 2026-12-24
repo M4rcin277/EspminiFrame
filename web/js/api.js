@@ -13,7 +13,7 @@ async function request(path, options) {
 }
 
 export async function getPhotos() {
-  const response = await request("photos");
+  const response = await request("state");
   return (await response.json()).photos;
 }
 

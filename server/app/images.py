@@ -1,10 +1,19 @@
+from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
 from PIL import Image, ImageOps
 
-PREVIEW_SIZE = (640, 480)
 ALLOWED_FORMATS = {"JPEG": ".jpg", "PNG": ".png"}
+PREVIEW_SIZE = (640, 480)
+
+
+@dataclass(frozen=True)
+class Crop:
+    mode: str = "fill"
+    x: int = 50
+    y: int = 50
+    zoom: int = 100
 
 
 class UnreadableImage(Exception):
@@ -28,7 +37,23 @@ def check_image(file: BinaryIO, max_pixels: int) -> str:
         raise UnreadableImage from error
 
 
-def make_preview(source: Path, target: Path) -> None:
+def open_upright(source: Path) -> Image.Image:
     with Image.open(source) as image:
-        upright = ImageOps.exif_transpose(image).convert("RGB")
-        ImageOps.fit(upright, PREVIEW_SIZE).save(target, "JPEG", quality=85)
+        return ImageOps.exif_transpose(image).convert("RGB")
+
+
+def apply_crop(image: Image.Image, size: tuple[int, int], crop: Crop) -> Image.Image:
+    if crop.mode == "whole":
+        return ImageOps.pad(image, size, color="black")
+
+    ratio = size[0] / size[1]
+    width = min(image.width, image.height * ratio) * 100 / crop.zoom
+    height = width / ratio
+    left = (image.width - width) * crop.x / 100
+    top = (image.height - height) * crop.y / 100
+    box = (left, top, min(left + width, image.width), min(top + height, image.height))
+    return image.resize(size, Image.Resampling.LANCZOS, box=box)
+
+
+def make_preview(image: Image.Image, crop: Crop, target: Path | BinaryIO) -> None:
+    apply_crop(image, PREVIEW_SIZE, crop).save(target, "JPEG", quality=85)

@@ -1,11 +1,45 @@
 from pathlib import Path
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Request, UploadFile
+from fastapi import APIRouter, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field, StringConstraints
 
-from app.services import photos
+from app.images import Crop
+from app.services import photos, show
 
 router = APIRouter(prefix="/api")
+
+
+class SettingsChange(BaseModel):
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)
+    ] = None
+    interval_s: Literal[10, 30, 60, 300] = None
+    order_mode: Literal["newest", "random"] = None
+
+
+class CropChange(BaseModel):
+    mode: Literal["fill", "whole"] = "fill"
+    x: int = Field(50, ge=0, le=100)
+    y: int = Field(50, ge=0, le=100)
+    zoom: int = Field(100, ge=100, le=300)
+
+
+class PhotoChange(BaseModel):
+    in_show: bool = None
+    crop: CropChange = None
+
+
+@router.get("/state")
+def get_state(request: Request):
+    settings = request.app.state.settings
+    return {"frame": show.frame_state(settings), "photos": photos.list_photos(settings)}
+
+
+@router.patch("/settings", status_code=204)
+def change_settings(request: Request, change: SettingsChange):
+    show.change_settings(request.app.state.settings, change.model_dump(exclude_unset=True))
 
 
 @router.post("/photos", status_code=201)
@@ -15,14 +49,24 @@ def add_photo(request: Request, file: UploadFile):
     return {"id": photo_id}
 
 
-@router.get("/photos")
-def list_photos(request: Request):
-    return {"photos": photos.list_photos(request.app.state.settings)}
-
-
 @router.get("/photos/{photo_id}/preview")
 def get_preview(request: Request, photo_id: int):
     return FileResponse(photos.get_preview(request.app.state.settings, photo_id))
+
+
+@router.get("/photos/{photo_id}/try-crop")
+def try_crop(request: Request, photo_id: int, crop: Annotated[CropChange, Query()]):
+    content = photos.try_crop(request.app.state.settings, photo_id, Crop(**crop.model_dump()))
+    return Response(content, media_type="image/jpeg")
+
+
+@router.patch("/photos/{photo_id}", status_code=204)
+def change_photo(request: Request, photo_id: int, change: PhotoChange):
+    settings = request.app.state.settings
+    if change.in_show is not None:
+        photos.set_in_show(settings, photo_id, change.in_show)
+    if change.crop is not None:
+        photos.change_crop(settings, photo_id, Crop(**change.crop.model_dump()))
 
 
 @router.delete("/photos/{photo_id}", status_code=204)
