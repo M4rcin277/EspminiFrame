@@ -1,42 +1,6 @@
 @media (min-width: 900px) {
-  .top {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 32px;
-    padding: 0 max(16px, (100% - 1080px) / 2);
-    border-bottom: 1px solid var(--edge);
-    background: var(--bg);
-  }
-
-  header {
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-    padding: 0;
-    text-align: left;
-  }
-
-  h1 {
-    font-size: 22px;
-  }
-
-  #frame-status {
-    flex: none;
-    margin: 0;
-  }
-
-  .tabs {
-    position: static;
-    padding: 0;
-    border: 0;
-  }
-
   .tabs a {
-    padding: 21px 24px 18px;
+    max-width: 150px;
   }
 
   main {

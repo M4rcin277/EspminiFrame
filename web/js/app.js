@@ -1,3 +1,4 @@
+import { startClock } from "./clock.js";
 import { renderGallery } from "./pages/gallery.js";
 import { renderHome } from "./pages/home.js";
 import { renderPhoto } from "./pages/photo.js";
@@ -62,4 +63,5 @@ function changeView() {
 
 window.addEventListener("hashchange", changeView);
 setUpUpload();
+startClock();
 startRefreshing(render);

@@ -13,6 +13,7 @@
 </head>
 <body>
   <svg hidden>
+    <symbol id="i-battery" viewBox="0 0 24 24"><path d="M2 8h17v8H2zM22 11v2"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
@@ -21,17 +22,16 @@
     <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2v15h15M2 7h15v15"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
   </svg>
-  <div class="top">
-    <header>
-      <h1 id="frame-name">Moja ramka</h1>
-      <p id="frame-status">Łączę…</p>
-    </header>
-    <nav class="tabs" aria-label="Menu">
-      <a href="#home">Główna</a>
-      <a href="#gallery">Galeria</a>
-      <a href="#settings">Ustawienia</a>
-    </nav>
-  </div>
+  <header>
+    <span title="Bateria"><svg class="icon" aria-label="Bateria"><use href="#i-battery"/></svg><span id="battery">–</span></span>
+    <span id="clock"></span>
+    <span id="frame-status">Łączę…</span>
+  </header>
+  <nav class="tabs" aria-label="Menu">
+    <a href="#home">Główna</a>
+    <a href="#gallery">Galeria</a>
+    <a href="#settings">Ustawienia</a>
+  </nav>
   <main>
     <p id="offline-note" class="note" hidden>Ramka jest wyłączona. Możesz dodawać i porządkować zdjęcia, a ramka pobierze zmiany po włączeniu.</p>
 

@@ -1,14 +1,6 @@
-#frame-status {
-  margin: 5px 0 0;
-  color: var(--soft);
-  font-size: 15px;
-}
-
 #frame-status::before {
-  display: inline-block;
   width: 9px;
   height: 9px;
-  margin-right: 7px;
   box-sizing: border-box;
   border: 2px solid var(--soft);
   border-radius: 50%;
@@ -77,6 +69,10 @@
   box-shadow: 0 0 0 100vmax var(--band);
   clip-path: inset(0 -100vmax);
   text-align: center;
+}
+
+.note:not([hidden]) ~ #view-home #stage {
+  margin-top: 0;
 }
 
 #now-image {
