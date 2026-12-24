@@ -5,16 +5,18 @@ from app.config import Settings
 
 
 def page_key_is_valid(settings: Settings, key: str) -> bool:
-    return is_same(key, db.get_frame(settings.db_file)["page_key"])
+    frame = db.get_frame(settings.db_file)
+    return is_same(key, frame["page_key"])
 
 
 def token_is_valid(settings: Settings, token: str) -> bool:
-    return is_same(token, db.get_frame(settings.db_file)["frame_token"])
+    frame = db.get_frame(settings.db_file)
+    return is_same(token, frame["frame_token"])
 
 
 def new_page_key(settings: Settings) -> str:
     key = secrets.token_urlsafe(32)
-    db.update_frame(settings.db_file, page_key=key)
+    db.update_frame(settings.db_file, {"page_key": key})
     return key
 
 

@@ -5,48 +5,61 @@ import { renderSettings } from "./pages/settings.js";
 import { currentState, startRefreshing } from "./state.js";
 import { setUpUpload } from "./upload.js";
 
-const VIEWS = {
-  home: renderHome,
-  gallery: renderGallery,
-  photo: renderPhoto,
-  settings: renderSettings,
-};
-const DEFAULT_VIEW = "home";
-
-const frameName = document.querySelector("#frame-name");
 const frameStatus = document.querySelector("#frame-status");
 const offlineNote = document.querySelector("#offline-note");
+const sections = document.querySelectorAll("main > section");
+const tabs = document.querySelectorAll(".tabs a");
 
 function render() {
   const state = currentState();
-  if (!state) return;
+  if (state === null) return;
 
-  const [name, id] = location.hash.slice(1).split("-");
-  const viewName = name in VIEWS ? name : DEFAULT_VIEW;
+  renderTop(state.frame);
 
-  const tabName = viewName === "photo" ? "gallery" : viewName;
-
-  for (const section of document.querySelectorAll("main > section")) {
-    section.hidden = section.id !== `view-${viewName}`;
+  // adres kończy się np. na #settings albo #photo-7
+  const hash = location.hash;
+  if (hash === "#gallery") {
+    openView("gallery", "gallery");
+    renderGallery(state);
+  } else if (hash.startsWith("#photo-")) {
+    openView("photo", "gallery");
+    renderPhoto(state, Number(hash.replace("#photo-", "")));
+  } else if (hash === "#settings") {
+    openView("settings", "settings");
+    renderSettings(state);
+  } else {
+    openView("home", "home");
+    renderHome(state);
   }
-  for (const link of document.querySelectorAll(".tabs a")) {
-    if (link.hash === `#${tabName}`) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
-
-  const { frame } = state;
-  document.title = frame.name;
-  frameName.textContent = frame.name;
-  frameStatus.textContent = frame.online ? "Połączona" : "Wyłączona";
-  frameStatus.classList.toggle("online", frame.online);
-  offlineNote.hidden = frame.online;
-
-  VIEWS[viewName](state, Number(id));
 }
 
-setUpUpload();
-window.addEventListener("hashchange", () => {
+function openView(viewName, tabName) {
+  for (const section of sections) {
+    section.hidden = section.id !== "view-" + viewName;
+  }
+  for (const tab of tabs) {
+    if (tab.hash === "#" + tabName) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  }
+}
+
+function renderTop(frame) {
+  document.title = frame.name;
+  offlineNote.hidden = frame.online;
+  if (frame.online) {
+    frameStatus.textContent = "Podłączona";
+    frameStatus.classList.add("online");
+  } else {
+    frameStatus.textContent = "Niepodłączona";
+    frameStatus.classList.remove("online");
+  }
+}
+
+function changeView() {
   render();
   scrollTo(0, 0);
-});
+}
+
+window.addEventListener("hashchange", changeView);
+setUpUpload();
 startRefreshing(render);

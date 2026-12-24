@@ -217,7 +217,8 @@ button:disabled {
   font-size: 14px;
 }
 
-#toast {
+#toast,
+#upload-info {
   position: fixed;
   bottom: 20px;
   left: 50%;
@@ -230,6 +231,9 @@ button:disabled {
   color: #ffffff;
   white-space: pre-line;
   transform: translateX(-50%);
+}
+
+#toast {
   visibility: hidden;
 }
 

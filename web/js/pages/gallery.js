@@ -1,81 +1,74 @@
 import { changePhoto, deletePhoto, previewUrl } from "../api.js";
+import { setPressed } from "../helpers.js";
 import { currentState, run } from "../state.js";
 
-const view = document.querySelector("#view-gallery");
+const emptyText = document.querySelector("#view-gallery .empty");
 const grid = document.querySelector("#photos");
 const count = document.querySelector("#photo-count");
 const galleryBar = document.querySelector("#gallery-bar");
 const selectBar = document.querySelector("#select-bar");
+const selectActions = document.querySelector("#select-actions");
 const startButton = document.querySelector("#select-start");
 const allButton = document.querySelector("#select-all");
 const endButton = document.querySelector("#select-end");
-const selectActions = document.querySelector("#select-actions");
+const inButton = document.querySelector("#select-in");
+const outButton = document.querySelector("#select-out");
+const deleteButton = document.querySelector("#select-delete");
 
 let selecting = false;
-const selected = new Set();
+let selected = [];
 let drawn = "";
 
-startButton.addEventListener("click", () => setSelecting(true));
-endButton.addEventListener("click", () => setSelecting(false));
-allButton.addEventListener("click", () => {
-  for (const photo of currentState().photos) selected.add(photo.id);
-  renderGallery(currentState());
-});
-selectActions.addEventListener("click", ({ target }) => changeSelected(target.value));
+startButton.addEventListener("click", startSelecting);
+endButton.addEventListener("click", stopSelecting);
+allButton.addEventListener("click", selectAll);
+inButton.addEventListener("click", () => putInShow(true));
+outButton.addEventListener("click", () => putInShow(false));
+deleteButton.addEventListener("click", deleteSelected);
 
-export function renderGallery({ photos, frame }) {
-  const existing = new Set(photos.map((photo) => photo.id));
-  for (const id of selected) if (!existing.has(id)) selected.delete(id);
+export function renderGallery(state) {
+  const photos = state.photos;
+  removeMissing(photos);
 
-  galleryBar.hidden = selecting;
+  emptyText.hidden = photos.length > 0;
   startButton.disabled = photos.length === 0;
+  galleryBar.hidden = selecting;
   selectBar.hidden = !selecting;
   selectActions.hidden = !selecting;
-  for (const button of selectActions.children) button.disabled = selected.size === 0;
-  count.textContent = selecting ? `(wybrane: ${selected.size})` : `(${photos.length})`;
-  view.querySelector(".empty").hidden = photos.length > 0;
+  inButton.disabled = selected.length === 0;
+  outButton.disabled = selected.length === 0;
+  deleteButton.disabled = selected.length === 0;
+  if (selecting) count.textContent = `(wybrane: ${selected.length})`;
+  else count.textContent = `(${photos.length})`;
 
-  const data = JSON.stringify([photos, frame.current_photo_id]);
-  if (data !== drawn) {
-    drawn = data;
-    grid.replaceChildren(...photos.map((photo) => createTile(photo, frame)));
+  drawTiles(photos, state.frame.current_photo_id);
+  markSelected();
+}
+
+function removeMissing(photos) {
+  const ids = photos.map((photo) => photo.id);
+  selected = selected.filter((id) => ids.includes(id));
+}
+
+function drawTiles(photos, currentId) {
+  const data = JSON.stringify([photos, currentId]);
+  if (data === drawn) return;
+  drawn = data;
+
+  grid.replaceChildren();
+  for (const photo of photos) {
+    grid.append(createTile(photo, photo.id === currentId));
   }
+}
+
+function markSelected() {
   for (const button of grid.querySelectorAll("button")) {
-    if (selecting) button.setAttribute("aria-pressed", selected.has(Number(button.value)));
+    if (selecting) setPressed(button, selected.includes(Number(button.value)));
     else button.removeAttribute("aria-pressed");
   }
 }
 
-function setSelecting(value) {
-  selecting = value;
-  selected.clear();
-  renderGallery(currentState());
-}
-
-function openOrSelect(id) {
-  if (!selecting) {
-    location.hash = `photo-${id}`;
-    return;
-  }
-  if (!selected.delete(id)) selected.add(id);
-  renderGallery(currentState());
-}
-
-async function changeSelected(action) {
-  if (!action) return;
-  const ids = [...selected];
-  if (action === "delete" && !confirm(`Usunąć zdjęcia (${ids.length})? Tego nie da się cofnąć.`)) return;
-
-  await run(async () => {
-    for (const id of ids) {
-      if (action === "delete") await deletePhoto(id);
-      else await changePhoto(id, { in_show: action === "in" });
-    }
-  }, action === "delete" ? "Usunięto." : "Zapisano.");
-  setSelecting(false);
-}
-
-function createTile(photo, frame) {
+function createTile(photo, isCurrent) {
   const image = document.createElement("img");
   image.src = previewUrl(photo);
   image.alt = photo.name;
@@ -84,9 +77,9 @@ function createTile(photo, frame) {
   const button = document.createElement("button");
   button.type = "button";
   button.value = photo.id;
-  button.classList.toggle("current", photo.id === frame.current_photo_id);
   button.append(image);
   button.addEventListener("click", () => openOrSelect(photo.id));
+  if (isCurrent) button.classList.add("current");
 
   if (!photo.in_show) {
     const badge = document.createElement("span");
@@ -98,4 +91,45 @@ function createTile(photo, frame) {
   const tile = document.createElement("li");
   tile.append(button);
   return tile;
+}
+
+function openOrSelect(id) {
+  if (!selecting) {
+    location.hash = "photo-" + id;
+    return;
+  }
+  if (selected.includes(id)) selected = selected.filter((item) => item !== id);
+  else selected.push(id);
+  renderGallery(currentState());
+}
+
+function startSelecting() {
+  selecting = true;
+  renderGallery(currentState());
+}
+
+function stopSelecting() {
+  selecting = false;
+  selected = [];
+  renderGallery(currentState());
+}
+
+function selectAll() {
+  selected = currentState().photos.map((photo) => photo.id);
+  renderGallery(currentState());
+}
+
+async function putInShow(value) {
+  await run(async () => {
+    for (const id of selected) await changePhoto(id, { in_show: value });
+  }, "Zapisano.");
+  stopSelecting();
+}
+
+async function deleteSelected() {
+  if (!confirm(`Usunąć zdjęcia (${selected.length})? Tego nie da się cofnąć.`)) return;
+  await run(async () => {
+    for (const id of selected) await deletePhoto(id);
+  }, "Usunięto.");
+  stopSelecting();
 }

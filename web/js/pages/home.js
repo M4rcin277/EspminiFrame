@@ -1,79 +1,121 @@
-import { controlShow, previewUrl } from "../api.js";
-import { describeContact } from "../format.js";
+import { controlShow, previewUrl, showPhoto } from "../api.js";
+import { describeContact, setImage, setPressed } from "../helpers.js";
 import { currentState, run } from "../state.js";
 import { renderProgress } from "./progress.js";
 
 const FILM_LENGTH = 20;
 const INTERVALS = { 10: "co 10 sekund", 30: "co 30 sekund", 60: "co minutę", 300: "co 5 minut" };
 
-const view = document.querySelector("#view-home");
+const emptyText = document.querySelector("#view-home .empty");
 const stage = document.querySelector("#stage");
 const image = document.querySelector("#now-image");
 const label = document.querySelector("#now-label");
 const title = document.querySelector("#now-name");
 const film = document.querySelector("#film");
-const controls = document.querySelector("#controls");
+const prevButton = document.querySelector("#prev");
 const playButton = document.querySelector("#play");
-const showSwitch = document.querySelector("#show-switch");
+const nextButton = document.querySelector("#next");
+const playIcon = document.querySelector("#play use");
+const playText = document.querySelector("#play span");
+const onButton = document.querySelector("#show-on");
+const offButton = document.querySelector("#show-off");
+const showInfo = document.querySelector("#show-info");
 const showCount = document.querySelector("#show-count");
 const contact = document.querySelector("#home-contact");
-const showInfo = document.querySelector("#show-info");
 let drawnFilm = "";
 
-controls.addEventListener("click", ({ target }) => {
-  if (target.value) run(() => controlShow(target.value), "Ramka zmieni zdjęcie za chwilę.");
+prevButton.addEventListener("click", () => {
+  run(() => controlShow("prev"), "Ramka zmieni zdjęcie za chwilę.");
 });
-
+nextButton.addEventListener("click", () => {
+  run(() => controlShow("next"), "Ramka zmieni zdjęcie za chwilę.");
+});
 playButton.addEventListener("click", () => {
-  run(() => controlShow(currentState().frame.playing ? "pause" : "play"));
+  if (currentState().frame.playing) stopShow();
+  else startShow();
 });
+onButton.addEventListener("click", startShow);
+offButton.addEventListener("click", stopShow);
 
-showSwitch.addEventListener("click", ({ target }) => {
-  if (target.value) run(() => controlShow(target.value), "Zapisano.");
-});
+function startShow() {
+  run(() => controlShow("play"), "Pokaz włączony.");
+}
 
-export function renderHome({ frame, photos }) {
-  view.querySelector(".empty").hidden = photos.length > 0;
+function stopShow() {
+  run(() => controlShow("pause"), "Pokaz zatrzymany.");
+}
+
+export function renderHome(state) {
+  const frame = state.frame;
+  const photos = state.photos;
+
+  renderShowCard(frame, photos);
+  emptyText.hidden = photos.length > 0;
   stage.hidden = photos.length === 0;
-  playButton.querySelector("use").setAttribute("href", frame.playing ? "#i-pause" : "#i-play");
-  playButton.querySelector("span").textContent = frame.playing ? "Pauza" : "Start";
-  showCount.textContent = `${photos.filter((photo) => photo.in_show).length} z ${photos.length}`;
-  contact.textContent = describeContact(frame);
-  for (const button of showSwitch.children) {
-    button.setAttribute("aria-pressed", (button.value === "play") === frame.playing);
+  if (photos.length > 0) {
+    renderCurrentPhoto(frame, photos);
+    renderControls(frame);
+    renderFilm(frame, photos.slice(0, FILM_LENGTH));
   }
-  showInfo.textContent = frame.playing ? `Włączony, ${INTERVALS[frame.interval_s]}` : "Zatrzymany";
-  for (const button of controls.children) button.disabled = !frame.online;
-  if (photos.length === 0) return;
+}
 
-  const current = photos.find((photo) => photo.id === frame.current_photo_id);
-  const shown = current ?? photos[0];
-  setSource(image, previewUrl(shown));
+function renderCurrentPhoto(frame, photos) {
+  let shown = photos.find((photo) => photo.id === frame.current_photo_id);
+  if (!shown) {
+    shown = photos[0];
+    label.textContent = "Najnowsze zdjęcie";
+  } else if (frame.online) {
+    label.textContent = "Teraz na ekranie";
+  } else {
+    label.textContent = "Ostatnio na ekranie";
+  }
+
+  setImage(image, previewUrl(shown));
   image.alt = shown.name;
   title.textContent = shown.name;
-  label.textContent = describe(current, frame);
-  renderProgress(frame, Boolean(current));
-  renderFilm(photos.slice(0, FILM_LENGTH), frame);
+  renderProgress(frame);
 }
 
-function describe(current, frame) {
-  if (!current) return "Najnowsze zdjęcie";
-  return frame.online ? "Teraz na ekranie" : "Ostatnio na ekranie";
+function renderControls(frame) {
+  prevButton.disabled = !frame.online;
+  playButton.disabled = !frame.online;
+  nextButton.disabled = !frame.online;
+  if (frame.playing) {
+    playIcon.setAttribute("href", "#i-pause");
+    playText.textContent = "Pauza";
+  } else {
+    playIcon.setAttribute("href", "#i-play");
+    playText.textContent = "Start";
+  }
 }
 
-function renderFilm(photos, frame) {
+function renderShowCard(frame, photos) {
+  setPressed(onButton, frame.playing);
+  setPressed(offButton, !frame.playing);
+  if (frame.playing) showInfo.textContent = "Włączony, " + INTERVALS[frame.interval_s];
+  else showInfo.textContent = "Zatrzymany";
+
+  const inShow = photos.filter((photo) => photo.in_show);
+  showCount.textContent = `${inShow.length} z ${photos.length}`;
+  contact.textContent = describeContact(frame);
+}
+
+function renderFilm(frame, photos) {
   const data = JSON.stringify(photos);
   if (data !== drawnFilm) {
     drawnFilm = data;
-    film.replaceChildren(...photos.map(createFrame), createGalleryLink());
+    film.replaceChildren();
+    for (const photo of photos) film.append(createThumbnail(photo));
+    film.append(createGalleryLink());
   }
+
   for (const button of film.querySelectorAll("button")) {
     button.disabled = !frame.online;
-    button.setAttribute("aria-pressed", Number(button.value) === frame.current_photo_id);
+    setPressed(button, Number(button.value) === frame.current_photo_id);
   }
 }
 
-function createFrame(photo) {
+function createThumbnail(photo) {
   const small = document.createElement("img");
   small.src = previewUrl(photo);
   small.alt = photo.name;
@@ -83,7 +125,7 @@ function createFrame(photo) {
   button.value = photo.id;
   button.append(small);
   button.addEventListener("click", () => {
-    run(() => controlShow("photo", photo.id), "Ramka pokaże to zdjęcie za chwilę.");
+    run(() => showPhoto(photo.id), "Ramka pokaże to zdjęcie za chwilę.");
   });
   return button;
 }
@@ -93,8 +135,4 @@ function createGalleryLink() {
   link.href = "#gallery";
   link.textContent = "Wszystkie";
   return link;
-}
-
-function setSource(element, source) {
-  if (element.getAttribute("src") !== source) element.src = source;
 }

@@ -32,7 +32,9 @@ class FakeFrame:
         self.changed_at = 0.0
 
     def request(self, path: str, data: dict | None = None) -> bytes:
-        body = None if data is None else json.dumps(data).encode()
+        body = None
+        if data is not None:
+            body = json.dumps(data).encode()
         headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}
         request = urllib.request.Request(f"{self.server}/frame/{path}", body, headers)
         with urllib.request.urlopen(request, timeout=5) as response:
@@ -42,25 +44,35 @@ class FakeFrame:
         return self.folder / f"{photo['id']}_{photo['sha256'][:8]}.565"
 
     def sync(self) -> None:
+        old = self.index
         new = json.loads(self.request("sync", {"photo_id": self.current}))
-        for photo in new["photos"]:
-            if not self.file_of(photo).exists():
-                self.download(photo)
-
-        needed = {self.file_of(photo) for photo in new["photos"]}
-        for file in set(self.folder.glob("*.565")) - needed:
-            file.unlink()
-
-        old, self.index = self.index, new
+        self.update_files(new["photos"])
+        self.index = new
         self.index_file.write_text(json.dumps(new), "utf-8")
 
-        ids = [photo["id"] for photo in new["photos"]]
-        if new["show"]["nr"] != old["show"]["nr"] and new["show"]["photo_id"] in ids:
-            self.show(new["show"]["photo_id"])
+        ids = []
+        for photo in new["photos"]:
+            ids.append(photo["id"])
+
+        command = new["show"]
+        if command["nr"] != old["show"]["nr"] and command["photo_id"] in ids:
+            self.show(command["photo_id"])
         elif self.current not in ids:
             self.next_photo()
         elif new["photos"] != old["photos"]:
             self.draw()
+
+    def update_files(self, photos: list[dict]) -> None:
+        needed = []
+        for photo in photos:
+            file = self.file_of(photo)
+            needed.append(file)
+            if not file.exists():
+                self.download(photo)
+
+        for file in self.folder.glob("*.565"):
+            if file not in needed:
+                file.unlink()
 
     def download(self, photo: dict) -> None:
         content = self.request(f"photos/{photo['id']}")
@@ -72,16 +84,22 @@ class FakeFrame:
         print(f"Pobrano zdjęcie {photo['id']}")
 
     def next_photo(self) -> None:
-        ids = [photo["id"] for photo in self.index["photos"] if photo["in_show"]]
-        others = [photo_id for photo_id in ids if photo_id != self.current]
-        if not ids:
+        ids = []
+        for photo in self.index["photos"]:
+            if photo["in_show"]:
+                ids.append(photo["id"])
+
+        if len(ids) == 0:
             self.current = None
-        elif self.index["order_mode"] == "random" and others:
-            self.show(random.choice(others))
-        elif self.current in ids:
-            self.show(ids[(ids.index(self.current) + 1) % len(ids)])
-        else:
+        elif self.current not in ids:
             self.show(ids[0])
+        elif self.index["order_mode"] == "random":
+            if len(ids) > 1:
+                ids.remove(self.current)
+            self.show(random.choice(ids))
+        else:
+            position = ids.index(self.current) + 1
+            self.show(ids[position % len(ids)])
 
     def show(self, photo_id: int) -> None:
         self.current = photo_id
@@ -104,8 +122,10 @@ class FakeFrame:
 def rgb565_to_image(pixels: bytes) -> Image.Image:
     rgb = bytearray()
     for i in range(0, len(pixels), 2):
-        value = int.from_bytes(pixels[i : i + 2], "big")
-        rgb += bytes(((value >> 11) << 3, (value >> 5 & 0x3F) << 2, (value & 0x1F) << 3))
+        color = pixels[i] * 256 + pixels[i + 1]
+        rgb.append((color >> 11) << 3)  # czerwony
+        rgb.append(((color >> 5) & 0x3F) << 2)  # zielony
+        rgb.append((color & 0x1F) << 3)  # niebieski
     return Image.frombytes("RGB", SCREEN_SIZE, bytes(rgb))
 
 

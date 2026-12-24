@@ -1,5 +1,5 @@
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 from app import db
@@ -8,34 +8,34 @@ from app.errors import UserError
 from app.services import photos
 
 # po tym czasie ramka jest uznana za wyłączoną
-OFFLINE_AFTER = timedelta(seconds=15)
+OFFLINE_AFTER_S = 15
 
 
 def frame_state(settings: Settings) -> dict:
     frame = db.get_frame(settings.db_file)
-    silence = time_since(frame["last_seen"])
-    shown_for = time_since(frame["current_since"])
+    silence_s = seconds_since(frame["last_seen"])
+    online = silence_s is not None and silence_s < OFFLINE_AFTER_S
     return {
         "name": frame["name"],
         "interval_s": frame["interval_s"],
         "order_mode": frame["order_mode"],
         "playing": bool(frame["playing"]),
-        "online": silence is not None and silence < OFFLINE_AFTER,
+        "online": online,
         "last_seen": frame["last_seen"],
         "current_photo_id": frame["current_photo_id"],
-        "shown_for_s": None if shown_for is None else int(shown_for.total_seconds()),
+        "shown_for_s": seconds_since(frame["current_since"]),
     }
 
 
-def time_since(moment: str | None) -> timedelta | None:
+def seconds_since(moment: str | None) -> int | None:
     if moment is None:
         return None
-    return datetime.now(timezone.utc) - datetime.fromisoformat(moment)
+    passed = datetime.now(timezone.utc) - datetime.fromisoformat(moment)
+    return int(passed.total_seconds())
 
 
 def change_settings(settings: Settings, changes: dict) -> None:
-    if changes:
-        db.update_frame(settings.db_file, **changes)
+    db.update_frame(settings.db_file, changes)
 
 
 def show_photo(settings: Settings, photo_id: int) -> None:
@@ -45,41 +45,69 @@ def show_photo(settings: Settings, photo_id: int) -> None:
 
 def step(settings: Settings, direction: int) -> None:
     # następne (1) albo poprzednie (-1)
-    frame = db.get_frame(settings.db_file)
-    ids = [row["id"] for row in db.list_photos(settings.db_file) if row["in_show"]]
-    if not ids:
+    ids = []
+    for photo in db.list_photos(settings.db_file):
+        if photo["in_show"]:
+            ids.append(photo["id"])
+    if len(ids) == 0:
         raise UserError(409, "empty_show", "W pokazie nie ma żadnego zdjęcia.")
 
-    current = frame["current_photo_id"]
-    others = [photo_id for photo_id in ids if photo_id != current]
-    if frame["order_mode"] == "random" and others:
-        photo_id = random.choice(others)
-    elif current in ids:
-        photo_id = ids[(ids.index(current) + direction) % len(ids)]
+    frame = db.get_frame(settings.db_file)
+    if frame["order_mode"] == "random":
+        photo_id = random_photo(ids, frame["current_photo_id"])
     else:
-        photo_id = ids[0]
+        photo_id = neighbour(ids, frame["current_photo_id"], direction)
     db.show_photo(settings.db_file, photo_id)
 
 
+def random_photo(ids: list[int], current: int | None) -> int:
+    if current in ids and len(ids) > 1:
+        ids.remove(current)
+    return random.choice(ids)
+
+
+def neighbour(ids: list[int], current: int | None, direction: int) -> int:
+    if current not in ids:
+        return ids[0]
+    position = ids.index(current) + direction
+    return ids[position % len(ids)]
+
+
 def sync(settings: Settings, current_photo_id: int | None) -> dict:
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    if db.get_frame(settings.db_file)["current_photo_id"] != current_photo_id:
-        db.update_frame(
-            settings.db_file, current_photo_id=current_photo_id, current_since=now
-        )
-    db.update_frame(settings.db_file, last_seen=now)
+    save_contact(settings, current_photo_id)
     frame = db.get_frame(settings.db_file)
     return {
         "interval_s": frame["interval_s"],
         "order_mode": frame["order_mode"],
         "playing": bool(frame["playing"]),
         "show": {"nr": frame["show_nr"], "photo_id": frame["show_photo_id"]},
-        "photos": [
-            {"id": row["id"], "sha256": row["frame_sha256"], "in_show": bool(row["in_show"])}
-            for row in db.list_photos(settings.db_file)
-            if row["frame_sha256"]
-        ],
+        "photos": photos_for_frame(settings),
     }
+
+
+def save_contact(settings: Settings, current_photo_id: int | None) -> None:
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    changes = {"last_seen": now}
+
+    frame = db.get_frame(settings.db_file)
+    if frame["current_photo_id"] != current_photo_id:
+        changes["current_photo_id"] = current_photo_id
+        changes["current_since"] = now
+    db.update_frame(settings.db_file, changes)
+
+
+def photos_for_frame(settings: Settings) -> list[dict]:
+    result = []
+    for row in db.list_photos(settings.db_file):
+        if row["frame_sha256"] == "":
+            continue
+        photo = {
+            "id": row["id"],
+            "sha256": row["frame_sha256"],
+            "in_show": bool(row["in_show"]),
+        }
+        result.append(photo)
+    return result
 
 
 def frame_file(settings: Settings, photo_id: int) -> Path:

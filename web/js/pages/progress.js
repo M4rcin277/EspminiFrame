@@ -1,21 +1,26 @@
 const box = document.querySelector("#progress");
 const bar = document.querySelector("#progress-bar");
 const text = document.querySelector("#progress-text");
-let shownSince = 0;
+let seconds = 0;
 let interval = 30;
 
-export function renderProgress(frame, hasCurrent) {
-  box.hidden = !(hasCurrent && frame.online && frame.playing);
+export function renderProgress(frame) {
+  const visible = frame.online && frame.playing && frame.current_photo_id !== null;
+  box.hidden = !visible;
+  seconds = frame.shown_for_s;
   interval = frame.interval_s;
-  shownSince = Date.now() - frame.shown_for_s * 1000;
-  tick();
+  draw();
 }
 
-function tick() {
-  if (box.hidden) return;
-  const elapsed = Math.min(Math.floor((Date.now() - shownSince) / 1000), interval);
-  bar.style.width = `${(elapsed / interval) * 100}%`;
-  text.textContent = `${elapsed} s / ${interval} s`;
+function draw() {
+  if (seconds > interval) seconds = interval;
+  bar.style.width = (seconds / interval) * 100 + "%";
+  text.textContent = `${seconds} s / ${interval} s`;
 }
 
-setInterval(tick, 1000);
+function addSecond() {
+  seconds += 1;
+  draw();
+}
+
+setInterval(addSecond, 1000);

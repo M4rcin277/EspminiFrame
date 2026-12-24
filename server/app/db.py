@@ -1,6 +1,5 @@
 import secrets
 import sqlite3
-from contextlib import closing
 from pathlib import Path
 
 # kolejne wersje bazy, nowe dopisuj na końcu
@@ -50,71 +49,95 @@ def connect(db_file: Path) -> sqlite3.Connection:
     return connection
 
 
+def read_all(db_file: Path, sql: str, values: tuple = ()) -> list[sqlite3.Row]:
+    connection = connect(db_file)
+    rows = connection.execute(sql, values).fetchall()
+    connection.close()
+    return rows
+
+
+def read_one(db_file: Path, sql: str, values: tuple = ()) -> sqlite3.Row | None:
+    rows = read_all(db_file, sql, values)
+    if len(rows) == 0:
+        return None
+    return rows[0]
+
+
+def write(db_file: Path, sql: str, values: tuple = ()) -> int:
+    connection = connect(db_file)
+    try:
+        cursor = connection.execute(sql, values)
+        connection.commit()
+        return cursor.lastrowid
+    finally:
+        connection.close()
+
+
 def init_db(db_file: Path) -> None:
     db_file.parent.mkdir(parents=True, exist_ok=True)
-    with closing(connect(db_file)) as connection:
-        version = connection.execute("PRAGMA user_version").fetchone()[0]
-        if version > len(MIGRATIONS):
-            raise RuntimeError(f"Baza ma wersję {version}, a program zna {len(MIGRATIONS)}.")
+    connection = connect(db_file)
+    try:
+        update_tables(connection)
+    finally:
+        connection.close()
 
-        for number, sql in enumerate(MIGRATIONS[version:], start=version + 1):
-            connection.executescript(f"BEGIN; {sql} PRAGMA user_version = {number}; COMMIT;")
+    if get_frame(db_file) is None:
+        page_key = secrets.token_urlsafe(32)
+        frame_token = secrets.token_urlsafe(32)
+        write(
+            db_file,
+            "INSERT INTO frame (id, page_key, frame_token) VALUES (1, ?, ?)",
+            (page_key, frame_token),
+        )
 
-        with connection:
-            connection.execute(
-                "INSERT OR IGNORE INTO frame (id, page_key, frame_token) VALUES (1, ?, ?)",
-                (secrets.token_urlsafe(32), secrets.token_urlsafe(32)),
-            )
+
+def update_tables(connection: sqlite3.Connection) -> None:
+    version = connection.execute("PRAGMA user_version").fetchone()[0]
+    if version > len(MIGRATIONS):
+        raise RuntimeError(f"Baza ma wersję {version}, a program zna {len(MIGRATIONS)}.")
+
+    while version < len(MIGRATIONS):
+        sql = MIGRATIONS[version]
+        version += 1
+        connection.executescript(f"BEGIN; {sql} PRAGMA user_version = {version}; COMMIT;")
 
 
 def add_photo(
     db_file: Path, name: str, original_file: str, added_at: str, frame_sha256: str
 ) -> int:
-    with closing(connect(db_file)) as connection, connection:
-        cursor = connection.execute(
-            "INSERT INTO photos (name, original_file, added_at, frame_sha256)"
-            " VALUES (?, ?, ?, ?)",
-            (name, original_file, added_at, frame_sha256),
-        )
-        return cursor.lastrowid
+    return write(
+        db_file,
+        "INSERT INTO photos (name, original_file, added_at, frame_sha256) VALUES (?, ?, ?, ?)",
+        (name, original_file, added_at, frame_sha256),
+    )
 
 
 def list_photos(db_file: Path) -> list[sqlite3.Row]:
-    with closing(connect(db_file)) as connection:
-        return connection.execute("SELECT * FROM photos ORDER BY id DESC").fetchall()
+    return read_all(db_file, "SELECT * FROM photos ORDER BY id DESC")
 
 
 def get_photo(db_file: Path, photo_id: int) -> sqlite3.Row | None:
-    with closing(connect(db_file)) as connection:
-        return connection.execute("SELECT * FROM photos WHERE id = ?", (photo_id,)).fetchone()
+    return read_one(db_file, "SELECT * FROM photos WHERE id = ?", (photo_id,))
 
 
 def delete_photo(db_file: Path, photo_id: int) -> None:
-    with closing(connect(db_file)) as connection, connection:
-        connection.execute("DELETE FROM photos WHERE id = ?", (photo_id,))
+    write(db_file, "DELETE FROM photos WHERE id = ?", (photo_id,))
 
 
-def get_frame(db_file: Path) -> sqlite3.Row:
-    with closing(connect(db_file)) as connection:
-        return connection.execute("SELECT * FROM frame").fetchone()
+def get_frame(db_file: Path) -> sqlite3.Row | None:
+    return read_one(db_file, "SELECT * FROM frame")
 
 
-def update_photo(db_file: Path, photo_id: int, **values) -> None:
-    columns = ", ".join(f"{column} = ?" for column in values)
-    with closing(connect(db_file)) as connection, connection:
-        connection.execute(
-            f"UPDATE photos SET {columns} WHERE id = ?", (*values.values(), photo_id)
-        )
+def update_photo(db_file: Path, photo_id: int, changes: dict) -> None:
+    # changes: nazwa kolumny i nowa wartość, np. {"in_show": True}
+    for column, value in changes.items():
+        write(db_file, f"UPDATE photos SET {column} = ? WHERE id = ?", (value, photo_id))
 
 
-def update_frame(db_file: Path, **values) -> None:
-    columns = ", ".join(f"{column} = ?" for column in values)
-    with closing(connect(db_file)) as connection, connection:
-        connection.execute(f"UPDATE frame SET {columns}", tuple(values.values()))
+def update_frame(db_file: Path, changes: dict) -> None:
+    for column, value in changes.items():
+        write(db_file, f"UPDATE frame SET {column} = ?", (value,))
 
 
 def show_photo(db_file: Path, photo_id: int) -> None:
-    with closing(connect(db_file)) as connection, connection:
-        connection.execute(
-            "UPDATE frame SET show_photo_id = ?, show_nr = show_nr + 1", (photo_id,)
-        )
+    write(db_file, "UPDATE frame SET show_photo_id = ?, show_nr = show_nr + 1", (photo_id,))

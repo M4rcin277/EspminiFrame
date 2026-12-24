@@ -1,31 +1,45 @@
 async function request(path, options) {
   let response;
   try {
-    response = await fetch(`api/${path}`, options);
+    response = await fetch("api/" + path, options);
   } catch {
     throw new Error("Brak połączenia z serwerem.");
   }
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.message ?? "Serwer zgłosił błąd. Szczegóły są w jego oknie.");
+    throw new Error(await readErrorMessage(response));
   }
   return response;
 }
 
-function sendJson(method, path, data = {}) {
+async function readErrorMessage(response) {
+  try {
+    const body = await response.json();
+    if (body.message) return body.message;
+  } catch {
+    // odpowiedź nie jest w formacie JSON
+  }
+  return "Serwer zgłosił błąd. Szczegóły są w jego oknie.";
+}
+
+function sendJson(method, path, data) {
   return request(path, {
-    method,
+    method: method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
 }
 
 export async function getState() {
-  return (await request("state")).json();
+  const response = await request("state");
+  return response.json();
 }
 
 export function previewUrl(photo) {
   return `api/photos/${photo.id}/preview?v=${photo.version}`;
+}
+
+export function tryCropUrl(photo, crop) {
+  return `api/photos/${photo.id}/try-crop?mode=${crop.mode}&x=${crop.x}&y=${crop.y}&zoom=${crop.zoom}`;
 }
 
 export function uploadPhoto(file) {
@@ -38,22 +52,26 @@ export function deletePhoto(id) {
   return request(`photos/${id}`, { method: "DELETE" });
 }
 
+// changes, np. { in_show: true }
+export function changePhoto(id, changes) {
+  return sendJson("PATCH", `photos/${id}`, changes);
+}
+
 export function saveSettings(changes) {
   return sendJson("PATCH", "settings", changes);
 }
 
 export async function createNewLink() {
-  return (await (await sendJson("POST", "new-link")).json()).key;
+  const response = await sendJson("POST", "new-link", {});
+  const body = await response.json();
+  return body.key;
 }
 
-export function controlShow(action, id) {
-  return sendJson("POST", "show", { action, id });
+// action: "next", "prev", "play" albo "pause"
+export function controlShow(action) {
+  return sendJson("POST", "show", { action: action });
 }
 
-export function changePhoto(id, changes) {
-  return sendJson("PATCH", `photos/${id}`, changes);
-}
-
-export function tryCropUrl(photo, crop) {
-  return `api/photos/${photo.id}/try-crop?${new URLSearchParams(crop)}`;
+export function showPhoto(id) {
+  return sendJson("POST", "show", { action: "photo", id: id });
 }

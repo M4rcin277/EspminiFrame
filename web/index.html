@@ -50,9 +50,9 @@
             <span id="progress-text"></span>
           </div>
           <div id="controls" class="seg" role="group" aria-label="Sterowanie pokazem">
-            <button type="button" value="prev"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg>Poprzednie</button>
+            <button id="prev" type="button"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg>Poprzednie</button>
             <button id="play" type="button"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span></span></button>
-            <button type="button" value="next">Następne<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+            <button id="next" type="button">Następne<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
           </div>
         </div>
       </div>
@@ -64,9 +64,9 @@
         <div class="card">
           <div class="row">
             <span>Pokaz slajdów<small id="show-info"></small></span>
-            <div id="show-switch" class="seg" role="group" aria-label="Pokaz slajdów">
-              <button type="button" value="play">Wł.</button>
-              <button type="button" value="pause">Wył.</button>
+            <div class="seg" role="group" aria-label="Pokaz slajdów">
+              <button id="show-on" type="button">Wł.</button>
+              <button id="show-off" type="button">Wył.</button>
             </div>
           </div>
           <div class="facts">
@@ -92,9 +92,9 @@
       <p class="empty" hidden>Nie ma jeszcze zdjęć. Dodaj pierwsze, a pojawi się tutaj.</p>
       <ul id="photos"></ul>
       <div id="select-actions" class="seg big" role="group" aria-label="Zaznaczone zdjęcia" hidden>
-        <button type="button" value="in">Do pokazu</button>
-        <button type="button" value="out">Z pokazu</button>
-        <button type="button" value="delete" class="danger"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Usuń</button>
+        <button id="select-in" type="button">Do pokazu</button>
+        <button id="select-out" type="button">Z pokazu</button>
+        <button id="select-delete" class="danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Usuń</button>
       </div>
     </section>
 
@@ -102,8 +102,8 @@
       <div class="photo-top">
         <a href="#gallery"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg>Galeria</a>
         <div id="photo-steps" class="seg" role="group" aria-label="Przeglądanie">
-          <button type="button" value="-1" aria-label="Poprzednie zdjęcie"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
-          <button type="button" value="1" aria-label="Następne zdjęcie"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+          <button id="photo-prev" type="button" aria-label="Poprzednie zdjęcie"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+          <button id="photo-next" type="button" aria-label="Następne zdjęcie"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
         </div>
       </div>
       <div class="columns">
@@ -115,9 +115,9 @@
           <button id="photo-show" class="button primary" type="button">Pokaż teraz na ramce</button>
           <div class="card row">
             <span>W pokazie slajdów</span>
-            <div id="photo-in-show" class="seg" role="group" aria-label="W pokazie slajdów">
-              <button type="button" value="yes">Tak</button>
-              <button type="button" value="no">Nie</button>
+            <div class="seg" role="group" aria-label="W pokazie slajdów">
+              <button id="in-show-yes" type="button">Tak</button>
+              <button id="in-show-no" type="button">Nie</button>
             </div>
           </div>
           <div class="seg big">
@@ -126,14 +126,14 @@
           </div>
         </div>
         <form id="crop" class="actions" hidden>
-          <div id="crop-mode" class="seg big" role="group" aria-label="Sposób pokazania">
-            <button type="button" value="fill">Wypełnij ekran</button>
-            <button type="button" value="whole">Całe zdjęcie</button>
+          <div class="seg big" role="group" aria-label="Sposób pokazania">
+            <button id="crop-fill" type="button">Wypełnij ekran</button>
+            <button id="crop-whole" type="button">Całe zdjęcie</button>
           </div>
           <div id="crop-sliders" class="card">
-            <label class="row">Przybliżenie <input name="zoom" type="range" min="100" max="300"></label>
-            <label class="row">Lewo i prawo <input name="x" type="range" min="0" max="100"></label>
-            <label class="row">Góra i dół <input name="y" type="range" min="0" max="100"></label>
+            <label class="row">Przybliżenie <input id="crop-zoom" type="range" min="100" max="300"></label>
+            <label class="row">Lewo i prawo <input id="crop-x" type="range" min="0" max="100"></label>
+            <label class="row">Góra i dół <input id="crop-y" type="range" min="0" max="100"></label>
           </div>
           <div class="seg big">
             <button id="crop-cancel" type="button">Anuluj</button>
@@ -152,9 +152,9 @@
       <div class="card">
         <div class="row">
           <span>Kolejność</span>
-          <div id="set-order" class="seg" role="group" aria-label="Kolejność">
-            <button type="button" value="newest">Najnowsze</button>
-            <button type="button" value="random">Losowo</button>
+          <div class="seg" role="group" aria-label="Kolejność">
+            <button id="order-newest" type="button">Najnowsze</button>
+            <button id="order-random" type="button">Losowo</button>
           </div>
         </div>
         <label class="row">Zmiana zdjęcia
@@ -177,6 +177,7 @@
     </section>
   </main>
   <div id="drop-zone" hidden>Upuść zdjęcia tutaj</div>
+  <div id="upload-info" role="status" hidden></div>
   <div id="toast" role="status"></div>
 </body>
 </html>

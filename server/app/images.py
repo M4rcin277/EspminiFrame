@@ -49,23 +49,34 @@ def apply_crop(image: Image.Image, size: tuple[int, int], crop: Crop) -> Image.I
         return ImageOps.pad(image, size, color="black")
 
     ratio = size[0] / size[1]
-    width = min(image.width, image.height * ratio) * 100 / crop.zoom
+    width = min(image.width, image.height * ratio)
     height = width / ratio
+
+    width = width * 100 / crop.zoom
+    height = height * 100 / crop.zoom
+
     left = (image.width - width) * crop.x / 100
     top = (image.height - height) * crop.y / 100
-    box = (left, top, min(left + width, image.width), min(top + height, image.height))
-    return image.resize(size, Image.Resampling.LANCZOS, box=box)
+    right = min(left + width, image.width)
+    bottom = min(top + height, image.height)
+
+    return image.resize(size, Image.Resampling.LANCZOS, box=(left, top, right, bottom))
 
 
 def make_preview(image: Image.Image, crop: Crop, target: Path | BinaryIO) -> None:
-    apply_crop(image, PREVIEW_SIZE, crop).save(target, "JPEG", quality=85)
+    preview = apply_crop(image, PREVIEW_SIZE, crop)
+    preview.save(target, "JPEG", quality=85)
 
 
 def make_frame_pixels(image: Image.Image, crop: Crop) -> bytes:
+    # piksele RGB565 dla ekranu ramki, 2 bajty na punkt
     rgb = apply_crop(image, FRAME_SIZE, crop).tobytes()
     pixels = bytearray()
     for i in range(0, len(rgb), 3):
-        red, green, blue = rgb[i : i + 3]
-        value = (red >> 3) << 11 | (green >> 2) << 5 | blue >> 3
-        pixels += value.to_bytes(2, "big")
+        red = rgb[i] >> 3  # zostaje 5 bitów
+        green = rgb[i + 1] >> 2  # zostaje 6 bitów
+        blue = rgb[i + 2] >> 3  # zostaje 5 bitów
+        color = (red << 11) | (green << 5) | blue
+        pixels.append(color >> 8)
+        pixels.append(color & 0xFF)
     return bytes(pixels)

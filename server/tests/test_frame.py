@@ -66,7 +66,7 @@ def test_page_knows_what_frame_shows(client, page, headers, add):
 
 def test_silent_frame_is_offline(client, page, settings, headers):
     sync(client, headers)
-    db.update_frame(settings.db_file, last_seen="2020-01-01T00:00:00+00:00")
+    db.update_frame(settings.db_file, {"last_seen": "2020-01-01T00:00:00+00:00"})
 
     assert frame(client, page)["online"] is False
 
@@ -112,7 +112,7 @@ def test_shown_time_counts_from_photo_change(client, page, settings, headers, ad
 
     sync(client, headers, first)
     minute_ago = datetime.now(timezone.utc) - timedelta(seconds=60)
-    db.update_frame(settings.db_file, current_since=minute_ago.isoformat())
+    db.update_frame(settings.db_file, {"current_since": minute_ago.isoformat()})
     sync(client, headers, first)
     assert 60 <= frame(client, page)["shown_for_s"] < 70
 

@@ -2,15 +2,15 @@ import mimetypes
 import socket
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import db
 from app.config import WEB_DIR, Settings, load_settings
 from app.errors import UserError
-from app.routes import frame, page
+from app.routes import frame, page, start
 from app.services import photos
 
 # poprawny typ plików .js w Windows
@@ -21,52 +21,49 @@ FORM_EXTRA_BYTES = 64 * 1024
 
 
 def create_app(settings: Settings) -> FastAPI:
-    db.init_db(settings.db_file)
-    for folder in (settings.originals_dir, settings.previews_dir, settings.frame_files_dir):
-        folder.mkdir(exist_ok=True)
-    photos.make_missing_files(settings)
+    prepare_data(settings)
 
     app = FastAPI(title="Ramka na zdjęcia")
     app.state.settings = settings
 
-    @app.middleware("http")
-    async def reject_big_requests(request, call_next):
-        if request.method in ("POST", "PATCH"):
-            size = request.headers.get("Content-Length", "")
-            if not size.isdecimal():
-                return error_response(411, "length_required", "Brak rozmiaru danych.")
-            if int(size) > settings.max_file_bytes + FORM_EXTRA_BYTES:
-                return error_response(413, "file_too_big", photos.too_big_message(settings))
-        return await call_next(request)
+    app.middleware("http")(reject_big_requests)
+    app.add_exception_handler(UserError, show_user_error)
+    app.add_exception_handler(RequestValidationError, show_validation_error)
 
-    @app.exception_handler(UserError)
-    def show_user_error(request, error: UserError):
-        return error_response(error.status, error.code, error.message)
-
-    @app.exception_handler(RequestValidationError)
-    def show_validation_error(request, error: RequestValidationError):
-        return error_response(422, "invalid", "Nieprawidłowe dane.")
-
-    @app.get("/health")
-    def health():
-        return {"status": "ok"}
-
-    @app.get("/", include_in_schema=False)
-    def open_page(request: Request):
-        at_this_computer = (
-            request.client.host == "127.0.0.1"
-            and request.url.hostname in ("localhost", "127.0.0.1")
-        )
-        if not at_this_computer:
-            raise HTTPException(404)
-        key = db.get_frame(settings.db_file)["page_key"]
-        return RedirectResponse(f"/r/{key}/", headers={"Cache-Control": "no-store"})
-
+    app.include_router(start.router)
     app.include_router(page.router)
     app.include_router(frame.router)
-    for folder in ("css", "js", "fonts"):
-        app.mount(f"/{folder}", StaticFiles(directory=WEB_DIR / folder))
+    app.mount("/css", StaticFiles(directory=WEB_DIR / "css"))
+    app.mount("/js", StaticFiles(directory=WEB_DIR / "js"))
+    app.mount("/fonts", StaticFiles(directory=WEB_DIR / "fonts"))
     return app
+
+
+def prepare_data(settings: Settings) -> None:
+    db.init_db(settings.db_file)
+    settings.originals_dir.mkdir(exist_ok=True)
+    settings.previews_dir.mkdir(exist_ok=True)
+    settings.frame_files_dir.mkdir(exist_ok=True)
+    photos.make_missing_files(settings)
+
+
+async def reject_big_requests(request: Request, call_next):
+    if request.method in ("POST", "PATCH"):
+        settings = request.app.state.settings
+        size = request.headers.get("Content-Length", "")
+        if not size.isdecimal():
+            return error_response(411, "length_required", "Brak rozmiaru danych.")
+        if int(size) > settings.max_file_bytes + FORM_EXTRA_BYTES:
+            return error_response(413, "file_too_big", photos.too_big_message(settings))
+    return await call_next(request)
+
+
+def show_user_error(request: Request, error: UserError) -> JSONResponse:
+    return error_response(error.status, error.code, error.message)
+
+
+def show_validation_error(request: Request, error: RequestValidationError) -> JSONResponse:
+    return error_response(422, "invalid", "Nieprawidłowe dane.")
 
 
 def error_response(status: int, code: str, message: str) -> JSONResponse:
@@ -74,13 +71,15 @@ def error_response(status: int, code: str, message: str) -> JSONResponse:
 
 
 def local_address() -> str:
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-        try:
-            # niczego nie wysyła, tylko wybiera kartę sieciową
-            probe.connect(("192.0.2.1", 9))
-            return probe.getsockname()[0]
-        except OSError:
-            return "localhost"
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        # niczego nie wysyła, tylko wybiera kartę sieciową
+        probe.connect(("192.0.2.1", 9))
+        return probe.getsockname()[0]
+    except OSError:
+        return "localhost"
+    finally:
+        probe.close()
 
 
 def print_links(settings: Settings) -> None:

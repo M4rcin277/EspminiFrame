@@ -6,5 +6,9 @@ export function showToast(message) {
   element.textContent = message;
   element.classList.add("visible");
   clearTimeout(timer);
-  timer = setTimeout(() => element.classList.remove("visible"), VISIBLE_MS);
+  timer = setTimeout(hideToast, VISIBLE_MS);
+}
+
+function hideToast() {
+  element.classList.remove("visible");
 }

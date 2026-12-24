@@ -1,67 +1,86 @@
 import { changePhoto, tryCropUrl } from "../api.js";
+import { setPressed } from "../helpers.js";
 import { run } from "../state.js";
 
 const PREVIEW_DELAY_MS = 150;
 
 const form = document.querySelector("#crop");
-const modeButtons = document.querySelectorAll("#crop-mode button");
+const fillButton = document.querySelector("#crop-fill");
+const wholeButton = document.querySelector("#crop-whole");
+const cancelButton = document.querySelector("#crop-cancel");
 const sliders = document.querySelector("#crop-sliders");
-let edited = null;
+const zoomSlider = document.querySelector("#crop-zoom");
+const xSlider = document.querySelector("#crop-x");
+const ySlider = document.querySelector("#crop-y");
+
+let photo = null;
+let image = null;
+let mode = "fill";
+let onFinish = null;
 let timer;
 
+fillButton.addEventListener("click", () => changeMode("fill"));
+wholeButton.addEventListener("click", () => changeMode("whole"));
+sliders.addEventListener("input", showPreview);
+cancelButton.addEventListener("click", finish);
+form.addEventListener("submit", save);
+
 export function isCropping() {
-  return edited !== null;
+  return photo !== null;
 }
 
-export function openCrop(photo, image, onClose) {
-  edited = { photo, image, crop: { ...photo.crop }, onClose };
-  for (const name of ["zoom", "x", "y"]) form.elements[name].value = photo.crop[name];
+export function openCrop(chosenPhoto, photoImage, callback) {
+  photo = chosenPhoto;
+  image = photoImage;
+  onFinish = callback;
+  zoomSlider.value = photo.crop.zoom;
+  xSlider.value = photo.crop.x;
+  ySlider.value = photo.crop.y;
   form.hidden = false;
-  showDraft();
+  changeMode(photo.crop.mode);
 }
 
 export function closeCrop() {
   clearTimeout(timer);
-  edited = null;
+  photo = null;
   form.hidden = true;
 }
 
-function showDraft() {
-  const { photo, image, crop } = edited;
-  for (const button of modeButtons) {
-    button.setAttribute("aria-pressed", button.value === crop.mode);
-  }
-  sliders.hidden = crop.mode === "whole";
+function changeMode(newMode) {
+  mode = newMode;
+  setPressed(fillButton, mode === "fill");
+  setPressed(wholeButton, mode === "whole");
+  sliders.hidden = mode === "whole";
+  showPreview();
+}
 
+function readCrop() {
+  return {
+    mode: mode,
+    x: Number(xSlider.value),
+    y: Number(ySlider.value),
+    zoom: Number(zoomSlider.value),
+  };
+}
+
+function showPreview() {
+  // pyta serwer dopiero, gdy suwak stanie
   clearTimeout(timer);
   timer = setTimeout(() => {
-    image.src = tryCropUrl(photo, crop);
+    image.src = tryCropUrl(photo, readCrop());
   }, PREVIEW_DELAY_MS);
 }
 
-function finish() {
-  const { onClose } = edited;
-  closeCrop();
-  onClose();
-}
-
-for (const button of modeButtons) {
-  button.addEventListener("click", () => {
-    edited.crop.mode = button.value;
-    showDraft();
-  });
-}
-
-sliders.addEventListener("input", ({ target }) => {
-  edited.crop[target.name] = Number(target.value);
-  showDraft();
-});
-
-document.querySelector("#crop-cancel").addEventListener("click", finish);
-
-form.addEventListener("submit", async (event) => {
+async function save(event) {
   event.preventDefault();
-  const { photo, crop } = edited;
-  await run(() => changePhoto(photo.id, { crop }), "Zapisano.");
-  if (edited?.photo === photo) finish();
-});
+  const savedPhoto = photo;
+  const crop = readCrop();
+  await run(() => changePhoto(savedPhoto.id, { crop: crop }), "Zapisano.");
+  // w trakcie zapisu ekran mógł się zmienić
+  if (photo === savedPhoto) finish();
+}
+
+function finish() {
+  closeCrop();
+  onFinish();
+}

@@ -1,33 +1,40 @@
 import { createNewLink, saveSettings } from "../api.js";
-import { describeContact } from "../format.js";
+import { describeContact, setPressed } from "../helpers.js";
 import { run } from "../state.js";
 
 const nameInput = document.querySelector("#set-name");
-const orderButtons = document.querySelectorAll("#set-order button");
+const newestButton = document.querySelector("#order-newest");
+const randomButton = document.querySelector("#order-random");
 const intervalSelect = document.querySelector("#set-interval");
 const lastSeen = document.querySelector("#last-seen");
-
-const save = (changes) => run(() => saveSettings(changes), "Zapisano.");
+const newLinkButton = document.querySelector("#new-link");
 
 nameInput.addEventListener("change", () => save({ name: nameInput.value }));
-intervalSelect.addEventListener("change", () => save({ interval_s: Number(intervalSelect.value) }));
-for (const button of orderButtons) {
-  button.addEventListener("click", () => save({ order_mode: button.value }));
-}
-
-document.querySelector("#new-link").addEventListener("click", () => {
-  if (!confirm("Stary link przestanie działać na wszystkich urządzeniach. Utworzyć nowy?")) return;
-  run(async () => {
-    const key = await createNewLink();
-    location.replace(`../${key}/#settings`);
-  });
+newestButton.addEventListener("click", () => save({ order_mode: "newest" }));
+randomButton.addEventListener("click", () => save({ order_mode: "random" }));
+intervalSelect.addEventListener("change", () => {
+  save({ interval_s: Number(intervalSelect.value) });
+});
+newLinkButton.addEventListener("click", () => {
+  if (confirm("Stary link przestanie działać na wszystkich urządzeniach. Utworzyć nowy?")) {
+    run(openNewLink, "Utworzono nowy link.");
+  }
 });
 
-export function renderSettings({ frame }) {
+function save(changes) {
+  run(() => saveSettings(changes), "Zapisano.");
+}
+
+async function openNewLink() {
+  const key = await createNewLink();
+  location.replace(`../${key}/#settings`);
+}
+
+export function renderSettings(state) {
+  const frame = state.frame;
   if (document.activeElement !== nameInput) nameInput.value = frame.name;
   if (document.activeElement !== intervalSelect) intervalSelect.value = frame.interval_s;
-  for (const button of orderButtons) {
-    button.setAttribute("aria-pressed", button.value === frame.order_mode);
-  }
+  setPressed(newestButton, frame.order_mode === "newest");
+  setPressed(randomButton, frame.order_mode === "random");
   lastSeen.textContent = describeContact(frame);
 }

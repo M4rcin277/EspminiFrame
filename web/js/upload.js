@@ -2,52 +2,63 @@ import { uploadPhoto } from "./api.js";
 import { refresh } from "./state.js";
 import { showToast } from "./toast.js";
 
-const buttons = document.querySelectorAll(".upload");
+const inputs = document.querySelectorAll(".upload input");
 const dropZone = document.querySelector("#drop-zone");
+const uploadInfo = document.querySelector("#upload-info");
 let uploading = false;
 
 export function setUpUpload() {
-  for (const button of buttons) {
-    const input = button.querySelector("input");
-    input.addEventListener("change", async () => {
-      await uploadAll([...input.files]);
-      input.value = ""; // można wybrać ten sam plik jeszcze raz
-    });
+  for (const input of inputs) {
+    input.addEventListener("change", uploadChosen);
   }
-
   document.addEventListener("dragstart", (event) => event.preventDefault());
-  document.addEventListener("dragover", (event) => {
-    event.preventDefault();
-    dropZone.hidden = false;
-  });
-  document.addEventListener("dragleave", (event) => {
-    if (!event.relatedTarget) dropZone.hidden = true;
-  });
-  document.addEventListener("drop", (event) => {
-    event.preventDefault();
-    dropZone.hidden = true;
-    uploadAll([...event.dataTransfer.files]);
-  });
+  document.addEventListener("dragover", showDropZone);
+  document.addEventListener("dragleave", hideDropZone);
+  document.addEventListener("drop", uploadDropped);
+}
+
+async function uploadChosen(event) {
+  const input = event.target;
+  await uploadAll(Array.from(input.files));
+  input.value = ""; // można wybrać ten sam plik jeszcze raz
+}
+
+function showDropZone(event) {
+  event.preventDefault();
+  dropZone.hidden = false;
+}
+
+function hideDropZone(event) {
+  // brak relatedTarget = kursor opuścił okno
+  if (!event.relatedTarget) dropZone.hidden = true;
+}
+
+function uploadDropped(event) {
+  event.preventDefault();
+  dropZone.hidden = true;
+  uploadAll(Array.from(event.dataTransfer.files));
 }
 
 async function uploadAll(files) {
   if (files.length === 0 || uploading) return;
-  uploading = true;
 
-  const labels = [...buttons].map((button) => button.querySelector("span"));
-  const texts = labels.map((label) => label.textContent);
+  uploading = true;
+  uploadInfo.hidden = false;
   const errors = [];
-  for (const [index, file] of files.entries()) {
-    for (const label of labels) label.textContent = `Wysyłam ${index + 1} z ${files.length}`;
+  let number = 1;
+  for (const file of files) {
+    uploadInfo.textContent = `Wysyłam zdjęcie ${number} z ${files.length}`;
     try {
       await uploadPhoto(file);
     } catch (error) {
       errors.push(`${file.name}: ${error.message}`);
     }
+    number += 1;
   }
-  labels.forEach((label, index) => { label.textContent = texts[index]; });
   uploading = false;
+  uploadInfo.hidden = true;
 
   await refresh();
-  showToast(errors.length > 0 ? errors.join("\n") : "Dodano.");
+  if (errors.length > 0) showToast(errors.join("\n"));
+  else showToast("Dodano.");
 }

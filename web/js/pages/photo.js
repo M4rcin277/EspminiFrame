@@ -1,4 +1,5 @@
-import { changePhoto, controlShow, deletePhoto, previewUrl } from "../api.js";
+import { changePhoto, deletePhoto, previewUrl, showPhoto } from "../api.js";
+import { setImage, setPressed } from "../helpers.js";
 import { currentState, run } from "../state.js";
 import { closeCrop, isCropping, openCrop } from "./crop.js";
 
@@ -6,55 +7,67 @@ const title = document.querySelector("#photo-name");
 const image = document.querySelector("#photo-image");
 const actions = document.querySelector("#photo-actions");
 const showButton = document.querySelector("#photo-show");
-const steps = document.querySelector("#photo-steps");
-const inShowButtons = document.querySelectorAll("#photo-in-show button");
+const prevButton = document.querySelector("#photo-prev");
+const nextButton = document.querySelector("#photo-next");
+const yesButton = document.querySelector("#in-show-yes");
+const noButton = document.querySelector("#in-show-no");
+const cropButton = document.querySelector("#photo-crop");
+const deleteButton = document.querySelector("#photo-delete");
 let photo = null;
 
 showButton.addEventListener("click", () => {
-  run(() => controlShow("photo", photo.id), "Ramka pokaże to zdjęcie za chwilę.");
+  run(() => showPhoto(photo.id), "Ramka pokaże to zdjęcie za chwilę.");
+});
+yesButton.addEventListener("click", () => {
+  run(() => changePhoto(photo.id, { in_show: true }), "Zapisano.");
+});
+noButton.addEventListener("click", () => {
+  run(() => changePhoto(photo.id, { in_show: false }), "Zapisano.");
+});
+prevButton.addEventListener("click", () => openNeighbour(-1));
+nextButton.addEventListener("click", () => openNeighbour(1));
+cropButton.addEventListener("click", () => {
+  actions.hidden = true;
+  openCrop(photo, image, finishCrop);
+});
+deleteButton.addEventListener("click", () => {
+  if (confirm(`Usunąć zdjęcie „${photo.name}”? Tego nie da się cofnąć.`)) {
+    run(() => deletePhoto(photo.id), "Usunięto.");
+  }
 });
 
-for (const button of inShowButtons) {
-  button.addEventListener("click", () => {
-    run(() => changePhoto(photo.id, { in_show: button.value === "yes" }), "Zapisano.");
-  });
+function openNeighbour(step) {
+  const photos = currentState().photos;
+  const index = findIndex(photos, photo.id) + step;
+  if (photos[index]) location.hash = "photo-" + photos[index].id;
 }
 
-steps.addEventListener("click", ({ target }) => {
-  const { photos } = currentState();
-  const index = photos.findIndex((item) => item.id === photo.id) + Number(target.value);
-  if (photos[index]) location.hash = `photo-${photos[index].id}`;
-});
+function findIndex(photos, id) {
+  return photos.findIndex((item) => item.id === id);
+}
 
-document.querySelector("#photo-crop").addEventListener("click", () => {
-  actions.hidden = true;
-  openCrop(photo, image, () => renderPhoto(currentState(), photo.id));
-});
+function finishCrop() {
+  renderPhoto(currentState(), photo.id);
+}
 
-document.querySelector("#photo-delete").addEventListener("click", () => {
-  if (!confirm(`Usunąć zdjęcie „${photo.name}”? Tego nie da się cofnąć.`)) return;
-  run(() => deletePhoto(photo.id), "Usunięto.");
-});
-
-export function renderPhoto({ frame, photos }, id) {
+export function renderPhoto(state, id) {
   if (isCropping() && photo.id === id) return;
   closeCrop();
 
-  const index = photos.findIndex((item) => item.id === id);
+  const index = findIndex(state.photos, id);
   if (index === -1) {
     location.hash = "gallery";
     return;
   }
-  photo = photos[index];
+  photo = state.photos[index];
 
   title.textContent = photo.name;
   image.alt = photo.name;
-  if (image.getAttribute("src") !== previewUrl(photo)) image.src = previewUrl(photo);
+  setImage(image, previewUrl(photo));
   actions.hidden = false;
-  showButton.disabled = !frame.online;
-  steps.children[0].disabled = index === 0;
-  steps.children[1].disabled = index === photos.length - 1;
-  for (const button of inShowButtons) {
-    button.setAttribute("aria-pressed", (button.value === "yes") === photo.in_show);
-  }
+  showButton.disabled = !state.frame.online;
+  prevButton.disabled = index === 0;
+  nextButton.disabled = index === state.photos.length - 1;
+  setPressed(yesButton, photo.in_show);
+  setPressed(noButton, !photo.in_show);
 }

@@ -125,7 +125,7 @@ def test_unfinished_photo_is_completed_after_restart(client, page, settings, mak
     photo_id = upload(client, page, make_image()).json()["id"]
     [frame_file] = settings.frame_files_dir.iterdir()
     frame_file.unlink()
-    db.update_photo(settings.db_file, photo_id, frame_sha256="")
+    db.update_photo(settings.db_file, photo_id, {"frame_sha256": ""})
 
     create_app(settings)
 
