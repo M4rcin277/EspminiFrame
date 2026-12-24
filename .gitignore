@@ -1,6 +1,7 @@
 # dane i sekrety
 server/config.toml
 server/data/
+tools/fake_frame/
 backup/
 *.db
 *.log

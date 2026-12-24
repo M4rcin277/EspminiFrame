@@ -6,8 +6,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from app import db
 from app.config import WEB_DIR, Settings, load_settings
-from app.db import init_db
 from app.errors import UserError
 from app.routes import frame, page
 from app.services import photos
@@ -16,7 +16,7 @@ mimetypes.add_type("text/javascript", ".js")
 
 
 def create_app(settings: Settings) -> FastAPI:
-    init_db(settings.db_file)
+    db.init_db(settings.db_file)
     settings.originals_dir.mkdir(exist_ok=True)
     settings.previews_dir.mkdir(exist_ok=True)
     settings.frame_files_dir.mkdir(exist_ok=True)
@@ -50,4 +50,6 @@ def create_app(settings: Settings) -> FastAPI:
 
 if __name__ == "__main__":
     settings = load_settings()
-    uvicorn.run(create_app(settings), host="127.0.0.1", port=settings.port)
+    app = create_app(settings)
+    print(f"Token ramki: {db.get_frame(settings.db_file)['frame_token']}")
+    uvicorn.run(app, host="127.0.0.1", port=settings.port)
