@@ -1,0 +1,16 @@
+# dane i sekrety
+server/config.toml
+server/data/
+backup/
+*.db
+*.log
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+# PlatformIO
+firmware/.pio/
+firmware/.vscode/
+# system
+.DS_Store
+Thumbs.db

@@ -1,0 +1,17 @@
+# Skopiuj ten plik jako config.toml i zmień, co trzeba.
+
+[server]
+port = 8000
+
+[folders]
+data = "data"
+backup = "../backup"
+
+[limits]
+max_file_mb = 20
+max_megapixels = 60        # większe zdjęcia są odrzucane
+undo_seconds = 10
+
+[backup]
+every_hours = 24
+keep = 7
