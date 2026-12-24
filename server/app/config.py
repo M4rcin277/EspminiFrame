@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 SERVER_DIR = Path(__file__).resolve().parent.parent
+WEB_DIR = SERVER_DIR.parent / "web"
 
 
 @dataclass(frozen=True)
