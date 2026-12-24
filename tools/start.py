@@ -1,3 +1,5 @@
+# Włącza serwer i udawaną ramkę, Ctrl+C kończy
+
 import subprocess
 import sys
 import time

@@ -7,25 +7,30 @@ from app.config import Settings
 from app.errors import UserError
 from app.services import photos
 
+# po tym czasie ramka jest uznana za wyłączoną
 OFFLINE_AFTER = timedelta(seconds=15)
 
 
 def frame_state(settings: Settings) -> dict:
     frame = db.get_frame(settings.db_file)
-    last_seen = frame["last_seen"]
-    online = (
-        last_seen is not None
-        and datetime.now(timezone.utc) - datetime.fromisoformat(last_seen) < OFFLINE_AFTER
-    )
+    silence = time_since(frame["last_seen"])
+    shown_for = time_since(frame["current_since"])
     return {
         "name": frame["name"],
         "interval_s": frame["interval_s"],
         "order_mode": frame["order_mode"],
         "playing": bool(frame["playing"]),
-        "online": online,
-        "last_seen": last_seen,
+        "online": silence is not None and silence < OFFLINE_AFTER,
+        "last_seen": frame["last_seen"],
         "current_photo_id": frame["current_photo_id"],
+        "shown_for_s": None if shown_for is None else int(shown_for.total_seconds()),
     }
+
+
+def time_since(moment: str | None) -> timedelta | None:
+    if moment is None:
+        return None
+    return datetime.now(timezone.utc) - datetime.fromisoformat(moment)
 
 
 def change_settings(settings: Settings, changes: dict) -> None:
@@ -39,6 +44,7 @@ def show_photo(settings: Settings, photo_id: int) -> None:
 
 
 def step(settings: Settings, direction: int) -> None:
+    # następne (1) albo poprzednie (-1)
     frame = db.get_frame(settings.db_file)
     ids = [row["id"] for row in db.list_photos(settings.db_file) if row["in_show"]]
     if not ids:
@@ -57,7 +63,11 @@ def step(settings: Settings, direction: int) -> None:
 
 def sync(settings: Settings, current_photo_id: int | None) -> dict:
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    db.update_frame(settings.db_file, last_seen=now, current_photo_id=current_photo_id)
+    if db.get_frame(settings.db_file)["current_photo_id"] != current_photo_id:
+        db.update_frame(
+            settings.db_file, current_photo_id=current_photo_id, current_since=now
+        )
+    db.update_frame(settings.db_file, last_seen=now)
     frame = db.get_frame(settings.db_file)
     return {
         "interval_s": frame["interval_s"],

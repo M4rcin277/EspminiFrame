@@ -8,104 +8,139 @@
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/components.css">
   <link rel="stylesheet" href="/css/pages.css">
+  <link rel="stylesheet" href="/css/desktop.css">
   <script type="module" src="/js/app.js"></script>
 </head>
 <body>
-  <header>
-    <h1 id="frame-name">Moja ramka</h1>
-    <p id="frame-status">Łączę…</p>
-  </header>
-  <nav class="tabs" aria-label="Menu">
-    <a href="#home">Główna</a>
-    <a href="#gallery">Galeria</a>
-    <a href="#settings">Ustawienia</a>
-  </nav>
+  <svg hidden>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+    <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2v15h15M2 7h15v15"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  </svg>
+  <div class="top">
+    <header>
+      <h1 id="frame-name">Moja ramka</h1>
+      <p id="frame-status">Łączę…</p>
+    </header>
+    <nav class="tabs" aria-label="Menu">
+      <a href="#home">Główna</a>
+      <a href="#gallery">Galeria</a>
+      <a href="#settings">Ustawienia</a>
+    </nav>
+  </div>
   <main>
     <p id="offline-note" class="note" hidden>Ramka jest wyłączona. Możesz dodawać i porządkować zdjęcia, a ramka pobierze zmiany po włączeniu.</p>
 
     <section id="view-home" hidden>
-      <p class="empty" hidden>Nie ma jeszcze zdjęć. Dodaj pierwsze.</p>
-      <div id="stage">
-        <img id="now-image" alt="">
-        <div id="film" role="group" aria-label="Wybierz zdjęcie na ekran"></div>
-        <p id="now-label" class="soft"></p>
-        <h2 id="now-name"></h2>
-        <div id="controls" class="seg" role="group" aria-label="Sterowanie pokazem">
-          <button type="button" value="prev">‹ Poprzednie</button>
-          <button id="play" type="button"></button>
-          <button type="button" value="next">Następne ›</button>
+      <p class="empty" hidden>Nie ma jeszcze zdjęć. Dodaj pierwsze, a pojawi się tutaj.</p>
+      <div id="stage" class="columns">
+        <div>
+          <img id="now-image" alt="">
+          <div id="film" role="group" aria-label="Wybierz zdjęcie na ekran"></div>
+        </div>
+        <div id="now">
+          <p id="now-label" class="soft"></p>
+          <h2 id="now-name"></h2>
+          <div id="progress">
+            <div class="track"><div id="progress-bar"></div></div>
+            <span id="progress-text"></span>
+          </div>
+          <div id="controls" class="seg" role="group" aria-label="Sterowanie pokazem">
+            <button type="button" value="prev"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg>Poprzednie</button>
+            <button id="play" type="button"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span></span></button>
+            <button type="button" value="next">Następne<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+          </div>
         </div>
       </div>
-      <label class="button primary upload">
-        <span>+ Dodaj nowe zdjęcia</span>
-        <input type="file" accept="image/jpeg,image/png" multiple>
-      </label>
-      <div class="card column">
-        <div class="row"><span>Pokaz slajdów</span><strong id="show-info"></strong></div>
+      <div class="columns">
+        <div class="add">
+          <label class="button primary upload"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Dodaj nowe zdjęcia</span><input type="file" accept="image/jpeg,image/png" multiple></label>
+          <p class="hint soft">Możesz też przeciągnąć zdjęcia na tę stronę.</p>
+        </div>
+        <div class="card">
+          <div class="row">
+            <span>Pokaz slajdów<small id="show-info"></small></span>
+            <div id="show-switch" class="seg" role="group" aria-label="Pokaz slajdów">
+              <button type="button" value="play">Wł.</button>
+              <button type="button" value="pause">Wył.</button>
+            </div>
+          </div>
+          <div class="facts">
+            <div><span class="soft">W pokazie</span><strong id="show-count"></strong></div>
+            <div><span class="soft">Kontakt</span><strong id="home-contact"></strong></div>
+          </div>
+        </div>
       </div>
     </section>
 
     <section id="view-gallery" hidden>
-      <h2>Zdjęcia <span id="photo-count" class="soft"></span></h2>
-      <label class="button primary upload">
-        <span>+ Dodaj zdjęcia</span>
-        <input type="file" accept="image/jpeg,image/png" multiple>
-      </label>
-      <button id="select-start" class="button" type="button">Wybierz kilka</button>
-      <div id="select-bar" class="seg big" hidden>
-        <button id="select-all" type="button">Zaznacz wszystkie</button>
-        <button id="select-end" class="primary" type="button">Gotowe</button>
+      <div class="gallery-top">
+        <h2>Zdjęcia <span id="photo-count" class="soft"></span></h2>
+        <div id="gallery-bar" class="seg big">
+          <label class="primary upload"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Dodaj</span><input type="file" accept="image/jpeg,image/png" multiple></label>
+          <button id="select-start" type="button">Wybierz</button>
+        </div>
+        <div id="select-bar" class="seg big" hidden>
+          <button id="select-all" type="button">Zaznacz wszystkie</button>
+          <button id="select-end" class="primary" type="button">Gotowe</button>
+        </div>
       </div>
-      <p class="empty" hidden>Nie ma jeszcze zdjęć. Dodaj pierwsze.</p>
+      <p class="empty" hidden>Nie ma jeszcze zdjęć. Dodaj pierwsze, a pojawi się tutaj.</p>
       <ul id="photos"></ul>
       <div id="select-actions" class="seg big" role="group" aria-label="Zaznaczone zdjęcia" hidden>
         <button type="button" value="in">Do pokazu</button>
         <button type="button" value="out">Z pokazu</button>
-        <button type="button" value="delete" class="danger">Usuń</button>
+        <button type="button" value="delete" class="danger"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Usuń</button>
       </div>
     </section>
 
-    <section id="view-photo" class="column" hidden>
+    <section id="view-photo" hidden>
       <div class="photo-top">
-        <a href="#gallery">‹ Galeria</a>
+        <a href="#gallery"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg>Galeria</a>
         <div id="photo-steps" class="seg" role="group" aria-label="Przeglądanie">
-          <button type="button" value="-1" aria-label="Poprzednie zdjęcie">‹</button>
-          <button type="button" value="1" aria-label="Następne zdjęcie">›</button>
+          <button type="button" value="-1" aria-label="Poprzednie zdjęcie"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+          <button type="button" value="1" aria-label="Następne zdjęcie"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
         </div>
       </div>
-      <div class="card photo-card">
-        <h2 id="photo-name"></h2>
-        <img id="photo-image" alt="">
-      </div>
-      <div id="photo-actions">
-        <button id="photo-show" class="button primary" type="button">Pokaż teraz na ramce</button>
-        <div class="card row">
-          <span>W pokazie slajdów</span>
-          <div id="photo-in-show" class="seg" role="group" aria-label="W pokazie slajdów">
-            <button type="button" value="yes">Tak</button>
-            <button type="button" value="no">Nie</button>
+      <div class="columns">
+        <div class="card photo-card">
+          <h2 id="photo-name"></h2>
+          <img id="photo-image" alt="">
+        </div>
+        <div id="photo-actions" class="actions">
+          <button id="photo-show" class="button primary" type="button">Pokaż teraz na ramce</button>
+          <div class="card row">
+            <span>W pokazie slajdów</span>
+            <div id="photo-in-show" class="seg" role="group" aria-label="W pokazie slajdów">
+              <button type="button" value="yes">Tak</button>
+              <button type="button" value="no">Nie</button>
+            </div>
+          </div>
+          <div class="seg big">
+            <button id="photo-crop" type="button"><svg class="icon" aria-hidden="true"><use href="#i-crop"/></svg>Popraw kadr</button>
+            <button id="photo-delete" class="danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Usuń</button>
           </div>
         </div>
-        <div class="seg big">
-          <button id="photo-crop" type="button">Popraw kadr</button>
-          <button id="photo-delete" class="danger" type="button">Usuń</button>
-        </div>
+        <form id="crop" class="actions" hidden>
+          <div id="crop-mode" class="seg big" role="group" aria-label="Sposób pokazania">
+            <button type="button" value="fill">Wypełnij ekran</button>
+            <button type="button" value="whole">Całe zdjęcie</button>
+          </div>
+          <div id="crop-sliders" class="card">
+            <label class="row">Przybliżenie <input name="zoom" type="range" min="100" max="300"></label>
+            <label class="row">Lewo i prawo <input name="x" type="range" min="0" max="100"></label>
+            <label class="row">Góra i dół <input name="y" type="range" min="0" max="100"></label>
+          </div>
+          <div class="seg big">
+            <button id="crop-cancel" type="button">Anuluj</button>
+            <button class="primary" type="submit">Zapisz</button>
+          </div>
+        </form>
       </div>
-      <form id="crop" hidden>
-        <div id="crop-mode" class="seg big" role="group" aria-label="Sposób pokazania">
-          <button type="button" value="fill">Wypełnij ekran</button>
-          <button type="button" value="whole">Całe zdjęcie</button>
-        </div>
-        <div id="crop-sliders" class="card">
-          <label class="row">Przybliżenie <input name="zoom" type="range" min="100" max="300"></label>
-          <label class="row">Lewo i prawo <input name="x" type="range" min="0" max="100"></label>
-          <label class="row">Góra i dół <input name="y" type="range" min="0" max="100"></label>
-        </div>
-        <div class="seg big">
-          <button id="crop-cancel" type="button">Anuluj</button>
-          <button class="primary" type="submit">Zapisz</button>
-        </div>
-      </form>
     </section>
 
     <section id="view-settings" class="column" hidden>
@@ -141,6 +176,7 @@
       </div>
     </section>
   </main>
+  <div id="drop-zone" hidden>Upuść zdjęcia tutaj</div>
   <div id="toast" role="status"></div>
 </body>
 </html>

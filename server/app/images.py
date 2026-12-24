@@ -11,8 +11,8 @@ PREVIEW_SIZE = (640, 480)
 
 @dataclass(frozen=True)
 class Crop:
-    mode: str = "fill"
-    x: int = 50
+    mode: str = "fill"  # fill: cały ekran, whole: całe zdjęcie z pasami
+    x: int = 50  # procenty: 0 lewo, 100 prawo
     y: int = 50
     zoom: int = 100
 
@@ -40,6 +40,7 @@ def check_image(file: BinaryIO, max_pixels: int) -> str:
 
 def open_upright(source: Path) -> Image.Image:
     with Image.open(source) as image:
+        # obrót zapisany przez telefon
         return ImageOps.exif_transpose(image).convert("RGB")
 
 

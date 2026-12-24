@@ -70,7 +70,8 @@
 }
 
 #stage {
-  margin: -20px 0 24px;
+  margin-top: -20px;
+  margin-bottom: 24px;
   padding: 26px 0 24px;
   background: var(--band);
   box-shadow: 0 0 0 100vmax var(--band);
@@ -78,19 +79,13 @@
   text-align: center;
 }
 
-.note:not([hidden]) ~ #view-home #stage {
-  margin-top: 0;
-}
-
 #now-image {
   display: block;
   width: 100%;
-  max-width: 600px;
-  margin: 0 auto;
   aspect-ratio: 4 / 3;
   border-radius: 14px;
   background: var(--placeholder);
-  box-shadow: 0 10px 34px rgba(30, 25, 15, 0.26);
+  box-shadow: 0 6px 20px rgba(30, 25, 15, 0.2);
 }
 
 #film {
@@ -100,6 +95,7 @@
   margin: 12px -16px 0;
   padding: 8px 16px;
   overflow-x: auto;
+  scrollbar-width: none;
 }
 
 #film button {
@@ -108,7 +104,26 @@
   border: 0;
   border-radius: 8px;
   background: none;
+  opacity: 0.75;
   cursor: pointer;
+}
+
+#film button:hover:enabled {
+  opacity: 1;
+}
+
+#film a {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0 14px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
 }
 
 #film img {
@@ -133,18 +148,88 @@
   overflow-wrap: anywhere;
 }
 
+#progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  color: var(--soft);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  flex: 1;
+  height: 2px;
+  background: var(--edge);
+}
+
+#progress-bar {
+  position: relative;
+  height: 2px;
+  background: var(--accent);
+}
+
+#progress-bar::after {
+  position: absolute;
+  top: -9px;
+  right: -3px;
+  width: 5px;
+  height: 20px;
+  border-radius: 3px;
+  background: var(--accent);
+  content: "";
+  transform: skewX(-14deg);
+}
+
 #controls {
-  max-width: 600px;
-  margin: 16px auto 0;
+  margin-top: 14px;
 }
 
 #controls button {
-  flex: 1 1 0;
+  gap: 4px;
   padding: 0 6px;
+  font-size: 15px;
 }
 
-#view-home .card {
-  margin-top: 22px;
+.columns {
+  display: grid;
+  gap: 22px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+#stage {
+  gap: 10px;
+}
+
+.columns > * {
+  min-width: 0;
+}
+
+.hint {
+  display: none;
+  margin: 10px 0 0;
+  font-size: 14px;
+  text-align: center;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  text-align: center;
+}
+
+.facts span {
+  display: block;
+  font-size: 14px;
+}
+
+.facts strong {
+  font-weight: 500;
 }
 
 .photo-top {
@@ -155,6 +240,9 @@
 }
 
 .photo-top a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   padding: 10px 0;
   color: var(--accent);
   font-weight: 500;
@@ -163,7 +251,6 @@
 
 #photo-steps button {
   min-width: 52px;
-  font-size: 20px;
 }
 
 .photo-card {
@@ -183,29 +270,50 @@
   background: var(--placeholder);
 }
 
-#photo-actions,
-#crop {
+.actions {
   display: grid;
+  align-content: start;
   gap: 14px;
-  margin-top: 16px;
 }
 
 #crop input {
   flex: 0 1 60%;
+  height: 36px;
+  min-height: 0;
   padding: 0;
-  accent-color: var(--fill);
+  border: 0;
+  appearance: none;
+  background: linear-gradient(var(--edge), var(--edge)) center / 100% 2px no-repeat;
 }
 
-#select-start,
-#select-bar {
-  width: 100%;
+#crop input::-webkit-slider-thumb {
+  width: 12px;
+  height: 26px;
+  border-radius: 5px;
+  appearance: none;
+  background: var(--accent);
+  transform: skewX(-14deg);
+}
+
+#crop input::-moz-range-thumb {
+  width: 12px;
+  height: 26px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--accent);
+  transform: skewX(-14deg);
+}
+
+.gallery-top {
+  display: grid;
+  gap: 14px;
   max-width: 600px;
-  box-sizing: border-box;
-  margin: 10px auto 0;
+  margin: 0 auto;
 }
 
 #select-actions {
   position: sticky;
+  z-index: 2;
   bottom: 12px;
   max-width: 600px;
   margin: 16px auto 0;

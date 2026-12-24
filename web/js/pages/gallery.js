@@ -4,6 +4,7 @@ import { currentState, run } from "../state.js";
 const view = document.querySelector("#view-gallery");
 const grid = document.querySelector("#photos");
 const count = document.querySelector("#photo-count");
+const galleryBar = document.querySelector("#gallery-bar");
 const selectBar = document.querySelector("#select-bar");
 const startButton = document.querySelector("#select-start");
 const allButton = document.querySelector("#select-all");
@@ -26,7 +27,8 @@ export function renderGallery({ photos, frame }) {
   const existing = new Set(photos.map((photo) => photo.id));
   for (const id of selected) if (!existing.has(id)) selected.delete(id);
 
-  startButton.hidden = selecting || photos.length === 0;
+  galleryBar.hidden = selecting;
+  startButton.disabled = photos.length === 0;
   selectBar.hidden = !selecting;
   selectActions.hidden = !selecting;
   for (const button of selectActions.children) button.disabled = selected.size === 0;

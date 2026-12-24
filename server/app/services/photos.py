@@ -68,6 +68,7 @@ def set_in_show(settings: Settings, photo_id: int, in_show: bool) -> None:
 
 def change_crop(settings: Settings, photo_id: int, crop: Crop) -> None:
     find_photo(settings, photo_id)
+    # pusta suma = pliki do zrobienia
     db.update_photo(
         settings.db_file,
         photo_id,

@@ -1,4 +1,5 @@
 import { createNewLink, saveSettings } from "../api.js";
+import { describeContact } from "../format.js";
 import { run } from "../state.js";
 
 const nameInput = document.querySelector("#set-name");
@@ -29,10 +30,4 @@ export function renderSettings({ frame }) {
     button.setAttribute("aria-pressed", button.value === frame.order_mode);
   }
   lastSeen.textContent = describeContact(frame);
-}
-
-function describeContact(frame) {
-  if (frame.online) return "Teraz";
-  if (!frame.last_seen) return "Jeszcze nie było";
-  return new Date(frame.last_seen).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" });
 }

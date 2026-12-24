@@ -10,6 +10,7 @@ from app.images import Crop
 from app.services import access, photos, show
 
 PAGE_HEADERS = {
+    # nie wysyła klucza innym stronom
     "Referrer-Policy": "no-referrer",
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:",
 }

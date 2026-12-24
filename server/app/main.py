@@ -13,8 +13,10 @@ from app.errors import UserError
 from app.routes import frame, page
 from app.services import photos
 
+# poprawny typ plików .js w Windows
 mimetypes.add_type("text/javascript", ".js")
 
+# zapas na dane formularza
 FORM_EXTRA_BYTES = 64 * 1024
 
 
@@ -74,6 +76,7 @@ def error_response(status: int, code: str, message: str) -> JSONResponse:
 def local_address() -> str:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         try:
+            # niczego nie wysyła, tylko wybiera kartę sieciową
             probe.connect(("192.0.2.1", 9))
             return probe.getsockname()[0]
         except OSError:
@@ -81,11 +84,13 @@ def local_address() -> str:
 
 
 def print_links(settings: Settings) -> None:
+    # print, bo klucze nie mogą być w logu
     row = db.get_frame(settings.db_file)
     path = f":{settings.port}/r/{row['page_key']}/"
     print(f"Na tym komputerze: http://localhost:{settings.port}")
     if settings.host != "127.0.0.1":
         print(f"Na telefonie:      http://{local_address()}{path}")
+    # znak = jest potrzebny, gdy token zaczyna się od -
     print(f"Udawana ramka:     --token={row['frame_token']}", flush=True)
 
 
@@ -93,4 +98,5 @@ if __name__ == "__main__":
     settings = load_settings()
     app = create_app(settings)
     print_links(settings)
+    # bez logu adresów, bo jest w nich klucz
     uvicorn.run(app, host=settings.host, port=settings.port, access_log=False)

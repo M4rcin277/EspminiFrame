@@ -32,6 +32,7 @@ def page(client, settings):
 
 @pytest.fixture
 def make_image():
+
     def make(width=400, height=300, format="JPEG", color="red", **options):
         file = io.BytesIO()
         Image.new("RGB", (width, height), color).save(file, format, **options)

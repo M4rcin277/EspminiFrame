@@ -3,6 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   box-sizing: border-box;
   min-height: 54px;
   padding: 0 16px;
@@ -28,11 +29,6 @@
 
 .danger {
   color: var(--bad);
-}
-
-.upload {
-  max-width: 600px;
-  margin: 14px auto 0;
 }
 
 .upload:has(:focus-visible) {
@@ -75,6 +71,7 @@
   color: var(--ink);
 }
 
+/* pasek z ukośną kreską */
 .seg {
   display: flex;
   overflow: hidden;
@@ -83,9 +80,13 @@
   background: var(--card);
 }
 
-.seg button {
+.seg > * {
   position: relative;
   z-index: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   flex: 1 1 auto;
   min-height: 44px;
   padding: 0 14px;
@@ -98,7 +99,7 @@
   cursor: pointer;
 }
 
-.seg button::before {
+.seg > *::before {
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -107,11 +108,11 @@
   transform: skewX(-14deg);
 }
 
-.seg button:first-child::before {
+.seg > :first-child::before {
   left: -24px;
 }
 
-.seg button:last-child::before {
+.seg > :last-child::before {
   right: -24px;
 }
 
@@ -120,22 +121,22 @@
 }
 
 .seg button[aria-pressed="true"],
-.seg button.primary {
+.seg > .primary {
   color: #ffffff;
 }
 
 .seg button[aria-pressed="true"]::before,
-.seg button.primary::before {
+.seg > .primary::before {
   background: var(--fill) !important;
 }
 
-.seg.big button {
+.seg.big > * {
   flex: 1 1 0;
   min-height: 54px;
   font-size: 17px;
 }
 
-.seg button.danger {
+.seg > .danger {
   color: var(--bad);
 }
 
@@ -186,6 +187,7 @@ button:disabled {
   width: 100%;
   padding: 0;
   border: 0;
+  overflow: hidden;
   border-radius: 8px;
   background: none;
   cursor: pointer;
@@ -206,20 +208,13 @@ button:disabled {
 
 .badge {
   position: absolute;
-  bottom: 6px;
-  left: 6px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.65);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 5px;
+  background: rgba(20, 25, 40, 0.72);
   color: #ffffff;
-  font-size: 13px;
-}
-
-@media (min-width: 820px) {
-  #photos {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-  }
+  font-size: 14px;
 }
 
 #toast {
@@ -240,4 +235,16 @@ button:disabled {
 
 #toast.visible {
   visibility: visible;
+}
+
+#drop-zone {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--accent);
+  background: var(--bg);
+  font-size: 24px;
+  font-weight: 600;
 }

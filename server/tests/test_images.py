@@ -7,6 +7,7 @@ from app.images import PREVIEW_SIZE, Crop, apply_crop, make_frame_pixels, make_p
 
 
 def is_close(color, expected):
+    # JPEG lekko zmienia kolory
     return all(abs(a - b) < 40 for a, b in zip(color, expected))
 
 
@@ -18,6 +19,7 @@ def three_colors():
 
 
 def test_sideways_phone_photo_is_rotated(tmp_path):
+    # EXIF 6: obróć o 90° w prawo
     photo = Image.new("RGB", (800, 600), "blue")
     photo.paste("red", (0, 0, 400, 600))
     exif = Image.Exif()

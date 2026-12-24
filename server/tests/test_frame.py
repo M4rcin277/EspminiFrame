@@ -1,4 +1,5 @@
 import hashlib
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -103,3 +104,17 @@ def test_pause_and_missing_photo(client, page, headers):
 
     assert client.post(f"{page}/api/show", json={"action": "photo", "id": 99}).status_code == 404
     assert client.post(f"{page}/api/show", json={"action": "photo"}).status_code == 404
+
+
+def test_shown_time_counts_from_photo_change(client, page, settings, headers, add):
+    first, second = add(), add()
+    assert frame(client, page)["shown_for_s"] is None
+
+    sync(client, headers, first)
+    minute_ago = datetime.now(timezone.utc) - timedelta(seconds=60)
+    db.update_frame(settings.db_file, current_since=minute_ago.isoformat())
+    sync(client, headers, first)
+    assert 60 <= frame(client, page)["shown_for_s"] < 70
+
+    sync(client, headers, second)
+    assert frame(client, page)["shown_for_s"] < 10

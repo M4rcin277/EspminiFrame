@@ -3,6 +3,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+# kolejne wersje bazy, nowe dopisuj na końcu
 MIGRATIONS = [
     """
     CREATE TABLE photos (
@@ -36,6 +37,9 @@ MIGRATIONS = [
     """,
     """
     ALTER TABLE photos ADD COLUMN frame_sha256 TEXT NOT NULL DEFAULT '';
+    """,
+    """
+    ALTER TABLE frame ADD COLUMN current_since TEXT;
     """,
 ]
 

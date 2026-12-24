@@ -44,7 +44,7 @@ function render() {
   VIEWS[viewName](state, Number(id));
 }
 
-document.querySelectorAll(".upload").forEach(setUpUpload);
+setUpUpload();
 window.addEventListener("hashchange", () => {
   render();
   scrollTo(0, 0);

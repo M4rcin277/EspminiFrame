@@ -1,3 +1,5 @@
+# Udawana ramka do prób bez ESP32
+
 import argparse
 import hashlib
 import json
