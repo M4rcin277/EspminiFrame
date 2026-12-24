@@ -1,5 +1,6 @@
 # tools
 
+- `start.py` - uruchamia serwer i udawaną ramkę
 - `fake_frame.py` - udawana ramka do testów bez ESP32
 
 Sama ramka (w folderze `server`, token wypisuje serwer przy starcie):

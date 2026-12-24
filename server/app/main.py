@@ -2,9 +2,9 @@ import mimetypes
 import socket
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import db
@@ -49,6 +49,17 @@ def create_app(settings: Settings) -> FastAPI:
     def health():
         return {"status": "ok"}
 
+    @app.get("/", include_in_schema=False)
+    def open_page(request: Request):
+        at_this_computer = (
+            request.client.host == "127.0.0.1"
+            and request.url.hostname in ("localhost", "127.0.0.1")
+        )
+        if not at_this_computer:
+            raise HTTPException(404)
+        key = db.get_frame(settings.db_file)["page_key"]
+        return RedirectResponse(f"/r/{key}/", headers={"Cache-Control": "no-store"})
+
     app.include_router(page.router)
     app.include_router(frame.router)
     for folder in ("css", "js", "fonts"):
@@ -72,10 +83,10 @@ def local_address() -> str:
 def print_links(settings: Settings) -> None:
     row = db.get_frame(settings.db_file)
     path = f":{settings.port}/r/{row['page_key']}/"
-    print(f"Na tym komputerze: http://localhost{path}")
+    print(f"Na tym komputerze: http://localhost:{settings.port}")
     if settings.host != "127.0.0.1":
         print(f"Na telefonie:      http://{local_address()}{path}")
-    print(f"Token ramki:       {row['frame_token']}", flush=True)
+    print(f"Udawana ramka:     --token={row['frame_token']}", flush=True)
 
 
 if __name__ == "__main__":

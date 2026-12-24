@@ -1,4 +1,7 @@
 import pytest
+from fastapi.testclient import TestClient
+
+from app.main import create_app
 
 
 def test_page_and_its_files_are_served(client, page):
@@ -38,3 +41,18 @@ def test_huge_request_is_stopped_before_reading(client):
 
 def test_request_without_size_is_stopped(client):
     assert client.post("/r/zly/api/photos", content=iter([b"x"])).status_code == 411
+
+
+@pytest.mark.parametrize(
+    "computer, address, status",
+    [
+        ("127.0.0.1", "http://localhost:8000", 200),
+        ("192.168.0.20", "http://192.168.0.105:8000", 404),
+        ("192.168.0.20", "http://localhost:8000", 404),
+        ("127.0.0.1", "http://obca-strona.pl:8000", 404),
+    ],
+)
+def test_only_this_computer_enters_without_key(settings, computer, address, status):
+    client = TestClient(create_app(settings), base_url=address, client=(computer, 5000))
+
+    assert client.get("/").status_code == status

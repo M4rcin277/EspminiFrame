@@ -9,7 +9,7 @@ W folderze `server`, PowerShell:
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 Copy-Item config.example.toml config.toml
-.venv\Scripts\python -m app.main
+.venv\Scripts\python ..\tools\start.py
 ```
 
 Strona: http://localhost:8000
