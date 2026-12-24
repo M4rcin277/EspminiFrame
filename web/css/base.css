@@ -48,6 +48,9 @@
   --ink: #22314f;
   --soft: #626b7e;
   --edge: #d5ccba;
+  --line: #ece5d6;
+  --band: #efe4cf;
+  --note: #eee6d5;
   --fill: #2b4672;
   --accent: #28508f;
   --placeholder: #ece6d8;
@@ -64,6 +67,9 @@
     --ink: #f3f1f1;
     --soft: #bcb9bc;
     --edge: #5f6067;
+    --line: #44454a;
+    --band: #1c1d20;
+    --note: #40292f;
     --fill: #84263c;
     --accent: #efa9b7;
     --placeholder: #38393e;
@@ -81,8 +87,7 @@ body {
 }
 
 header {
-  padding: 22px 16px 14px;
-  border-bottom: 1px solid var(--edge);
+  padding: 22px 16px 6px;
   text-align: center;
 }
 
@@ -107,6 +112,15 @@ h1 {
 h2 {
   font-size: 24px;
   text-align: center;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.soft {
+  color: var(--soft);
+  font-weight: 400;
 }
 
 :focus-visible {

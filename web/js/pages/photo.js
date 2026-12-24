@@ -1,30 +1,60 @@
-import { deletePhoto, previewUrl } from "../api.js";
-import { showToast } from "../toast.js";
+import { changePhoto, controlShow, deletePhoto, previewUrl } from "../api.js";
+import { currentState, run } from "../state.js";
+import { closeCrop, isCropping, openCrop } from "./crop.js";
 
-const dialog = document.querySelector("#photo");
 const title = document.querySelector("#photo-name");
 const image = document.querySelector("#photo-image");
-const closeButton = document.querySelector("#photo-close");
-const deleteButton = document.querySelector("#photo-delete");
+const actions = document.querySelector("#photo-actions");
+const showButton = document.querySelector("#photo-show");
+const steps = document.querySelector("#photo-steps");
+const inShowButtons = document.querySelectorAll("#photo-in-show button");
+let photo = null;
 
-closeButton.addEventListener("click", () => dialog.close());
+showButton.addEventListener("click", () => {
+  run(() => controlShow("photo", photo.id), "Ramka pokaże to zdjęcie za chwilę.");
+});
 
-export function openPhoto(photo, onDeleted) {
-  title.textContent = photo.name;
-  image.src = previewUrl(photo.id);
-  deleteButton.onclick = () => removePhoto(photo, onDeleted);
-  dialog.showModal();
+for (const button of inShowButtons) {
+  button.addEventListener("click", () => {
+    run(() => changePhoto(photo.id, { in_show: button.value === "yes" }), "Zapisano.");
+  });
 }
 
-async function removePhoto(photo, onDeleted) {
-  if (!confirm(`Usunąć zdjęcie „${photo.name}”? Tego nie da się cofnąć.`)) return;
+steps.addEventListener("click", ({ target }) => {
+  const { photos } = currentState();
+  const index = photos.findIndex((item) => item.id === photo.id) + Number(target.value);
+  if (photos[index]) location.hash = `photo-${photos[index].id}`;
+});
 
-  dialog.close();
-  try {
-    await deletePhoto(photo.id);
-    showToast("Usunięto.");
-  } catch (error) {
-    showToast(error.message);
+document.querySelector("#photo-crop").addEventListener("click", () => {
+  actions.hidden = true;
+  openCrop(photo, image, () => renderPhoto(currentState(), photo.id));
+});
+
+document.querySelector("#photo-delete").addEventListener("click", () => {
+  if (!confirm(`Usunąć zdjęcie „${photo.name}”? Tego nie da się cofnąć.`)) return;
+  run(() => deletePhoto(photo.id), "Usunięto.");
+});
+
+export function renderPhoto({ frame, photos }, id) {
+  if (isCropping() && photo.id === id) return;
+  closeCrop();
+
+  const index = photos.findIndex((item) => item.id === id);
+  if (index === -1) {
+    location.hash = "gallery";
+    return;
   }
-  await onDeleted();
+  photo = photos[index];
+
+  title.textContent = photo.name;
+  image.alt = photo.name;
+  if (image.getAttribute("src") !== previewUrl(photo)) image.src = previewUrl(photo);
+  actions.hidden = false;
+  showButton.disabled = !frame.online;
+  steps.children[0].disabled = index === 0;
+  steps.children[1].disabled = index === photos.length - 1;
+  for (const button of inShowButtons) {
+    button.setAttribute("aria-pressed", (button.value === "yes") === photo.in_show);
+  }
 }

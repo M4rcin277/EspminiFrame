@@ -26,21 +26,21 @@
   color: #ffffff;
 }
 
-.button.danger {
+.danger {
   color: var(--bad);
 }
 
-#add {
+.upload {
   max-width: 600px;
   margin: 14px auto 0;
 }
 
-#add:has(:focus-visible) {
+.upload:has(:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-#files {
+.upload input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -48,7 +48,124 @@
   cursor: pointer;
 }
 
-#empty {
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--edge);
+  background: var(--bg);
+}
+
+.tabs a {
+  flex: 1;
+  max-width: 200px;
+  padding: 12px 0;
+  border-bottom: 3px solid transparent;
+  color: var(--soft);
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+}
+
+.tabs a[aria-current] {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.seg {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--card);
+}
+
+.seg button {
+  position: relative;
+  z-index: 0;
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.seg button::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-left: 1px solid var(--edge);
+  content: "";
+  transform: skewX(-14deg);
+}
+
+.seg button:first-child::before {
+  left: -24px;
+}
+
+.seg button:last-child::before {
+  right: -24px;
+}
+
+.seg button:hover:enabled::before {
+  background: var(--placeholder);
+}
+
+.seg button[aria-pressed="true"],
+.seg button.primary {
+  color: #ffffff;
+}
+
+.seg button[aria-pressed="true"]::before,
+.seg button.primary::before {
+  background: var(--fill) !important;
+}
+
+.seg.big button {
+  flex: 1 1 0;
+  min-height: 54px;
+  font-size: 17px;
+}
+
+.seg button.danger {
+  color: var(--bad);
+}
+
+.seg button:focus-visible {
+  outline-offset: -4px;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.card {
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.note {
+  max-width: 600px;
+  box-sizing: border-box;
+  margin: 0 auto 22px;
+  padding: 12px 16px;
+  border-radius: 9px;
+  background: var(--note);
+  font-size: 15px;
+  text-align: center;
+}
+
+.empty {
   margin: 32px 0;
   color: var(--soft);
   text-align: center;
@@ -64,6 +181,7 @@
 }
 
 #photos button {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;
@@ -82,45 +200,26 @@
   object-fit: cover;
 }
 
+#photos .current {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--fill);
+}
+
+.badge {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #ffffff;
+  font-size: 13px;
+}
+
 @media (min-width: 820px) {
   #photos {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
   }
-}
-
-#photo {
-  box-sizing: border-box;
-  width: min(600px, calc(100% - 32px));
-  padding: 16px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-  color: var(--ink);
-}
-
-#photo::backdrop {
-  background: rgba(0, 0, 0, 0.5);
-}
-
-#photo-name {
-  overflow-wrap: anywhere;
-}
-
-#photo-image {
-  display: block;
-  width: 100%;
-  margin: 14px 0;
-  aspect-ratio: 4 / 3;
-  border-radius: 8px;
-  background: var(--placeholder);
-}
-
-.actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
 }
 
 #toast {

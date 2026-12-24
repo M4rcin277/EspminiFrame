@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 
 SCREEN_SIZE = (320, 240)
-SYNC_EVERY_S = 3
+SYNC_EVERY_S = 2
 
 
 class FakeFrame:
@@ -117,6 +117,7 @@ def main() -> None:
     frame = FakeFrame(options.server, options.token, options.folder)
     print("Udawana ramka działa. Ctrl+C kończy.")
     while True:
+        before = frame.current
         try:
             frame.sync()
         except urllib.error.HTTPError as error:
@@ -124,7 +125,8 @@ def main() -> None:
         except (OSError, ValueError) as error:
             print(f"Brak połączenia, pokaz działa dalej ({error})")
         frame.tick()
-        time.sleep(SYNC_EVERY_S)
+        if frame.current == before:
+            time.sleep(SYNC_EVERY_S)
 
 
 if __name__ == "__main__":
