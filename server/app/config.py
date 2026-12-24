@@ -16,6 +16,14 @@ class Settings:
     def db_file(self) -> Path:
         return self.data_dir / "ramka.db"
 
+    @property
+    def originals_dir(self) -> Path:
+        return self.data_dir / "originals"
+
+    @property
+    def previews_dir(self) -> Path:
+        return self.data_dir / "previews"
+
 
 def load_settings(path: Path = SERVER_DIR / "config.toml") -> Settings:
     if not path.exists():

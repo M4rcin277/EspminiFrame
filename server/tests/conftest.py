@@ -1,5 +1,8 @@
+import io
+
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from app.config import Settings
 from app.main import create_app
@@ -18,3 +21,13 @@ def settings(tmp_path):
 @pytest.fixture
 def client(settings):
     return TestClient(create_app(settings))
+
+
+@pytest.fixture
+def make_image():
+    def make(width=400, height=300, format="JPEG", color="red", **options):
+        file = io.BytesIO()
+        Image.new("RGB", (width, height), color).save(file, format, **options)
+        return file.getvalue()
+
+    return make

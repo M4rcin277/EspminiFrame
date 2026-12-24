@@ -1,0 +1,89 @@
+import io
+
+from PIL import Image
+
+
+def upload(client, content, name="Kot.jpg"):
+    return client.post("/api/photos", files={"file": (name, content)})
+
+
+def saved_files(settings):
+    return list(settings.originals_dir.iterdir())
+
+
+def test_photo_is_saved_unchanged_under_random_name(client, settings, make_image):
+    content = make_image()
+
+    response = upload(client, content)
+
+    assert response.status_code == 201
+    [file] = saved_files(settings)
+    assert file.read_bytes() == content
+    assert "Kot" not in file.name
+
+
+def test_text_pretending_to_be_photo_is_rejected(client, settings):
+    response = upload(client, b"to nie jest zdjecie")
+
+    assert response.status_code == 415
+    assert response.json()["error"] == "unreadable"
+    assert saved_files(settings) == []
+
+
+def test_damaged_photo_is_rejected(client, settings, make_image):
+    content = make_image()
+
+    response = upload(client, content[: len(content) // 2])
+
+    assert response.status_code == 415
+    assert saved_files(settings) == []
+
+
+def test_too_big_file_is_rejected(client, settings):
+    response = upload(client, b"x" * (settings.max_file_bytes + 1))
+
+    assert response.status_code == 413
+    assert response.json()["message"] == "Plik jest za duży. Limit to 1 MB."
+
+
+def test_too_many_pixels_are_rejected(client, make_image):
+    response = upload(client, make_image(1001, 1000))
+
+    assert response.status_code == 413
+    assert response.json()["error"] == "too_many_pixels"
+
+
+def test_list_shows_newest_first(client, make_image):
+    assert client.get("/api/photos").json() == {"photos": []}
+    upload(client, make_image(), "Kot.jpg")
+    upload(client, make_image(), "Jezioro.jpg")
+
+    photos = client.get("/api/photos").json()["photos"]
+
+    assert [photo["name"] for photo in photos] == ["Jezioro", "Kot"]
+
+
+def test_deleted_photo_leaves_list_and_disk(client, settings, make_image):
+    photo_id = upload(client, make_image()).json()["id"]
+
+    assert client.delete(f"/api/photos/{photo_id}").status_code == 204
+
+    assert client.get("/api/photos").json() == {"photos": []}
+    assert saved_files(settings) == []
+    assert list(settings.previews_dir.iterdir()) == []
+
+
+def test_deleting_missing_photo_gives_404(client):
+    response = client.delete("/api/photos/999")
+
+    assert response.status_code == 404
+    assert response.json()["error"] == "not_found"
+
+
+def test_preview_is_small_jpeg(client, make_image):
+    photo_id = upload(client, make_image(900, 900, format="PNG"), "Kot.png").json()["id"]
+
+    response = client.get(f"/api/photos/{photo_id}/preview")
+
+    assert response.headers["content-type"] == "image/jpeg"
+    assert Image.open(io.BytesIO(response.content)).size == (640, 480)

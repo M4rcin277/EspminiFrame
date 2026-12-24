@@ -30,3 +30,27 @@ def init_db(db_file: Path) -> None:
             )
         elif version != SCHEMA_VERSION:
             raise RuntimeError(f"Baza ma wersję {version}, a program zna {SCHEMA_VERSION}.")
+
+
+def add_photo(db_file: Path, name: str, original_file: str, added_at: str) -> int:
+    with closing(connect(db_file)) as connection, connection:
+        cursor = connection.execute(
+            "INSERT INTO photos (name, original_file, added_at) VALUES (?, ?, ?)",
+            (name, original_file, added_at),
+        )
+        return cursor.lastrowid
+
+
+def list_photos(db_file: Path) -> list[sqlite3.Row]:
+    with closing(connect(db_file)) as connection:
+        return connection.execute("SELECT * FROM photos ORDER BY id DESC").fetchall()
+
+
+def get_photo(db_file: Path, photo_id: int) -> sqlite3.Row | None:
+    with closing(connect(db_file)) as connection:
+        return connection.execute("SELECT * FROM photos WHERE id = ?", (photo_id,)).fetchone()
+
+
+def delete_photo(db_file: Path, photo_id: int) -> None:
+    with closing(connect(db_file)) as connection, connection:
+        connection.execute("DELETE FROM photos WHERE id = ?", (photo_id,))
