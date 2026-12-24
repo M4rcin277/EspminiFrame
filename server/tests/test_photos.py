@@ -2,6 +2,9 @@ import io
 
 from PIL import Image
 
+from app import db
+from app.main import create_app
+
 
 def upload(client, content, name="Kot.jpg"):
     return client.post("/api/photos", files={"file": (name, content)})
@@ -116,3 +119,15 @@ def test_wrong_crop_is_rejected(client, make_image):
     response = client.patch(f"/api/photos/{photo_id}", json={"crop": {"zoom": 999}})
 
     assert response.status_code == 422
+
+
+def test_unfinished_photo_is_completed_after_restart(client, settings, make_image):
+    photo_id = upload(client, make_image()).json()["id"]
+    [frame_file] = settings.frame_files_dir.iterdir()
+    frame_file.unlink()
+    db.update_photo(settings.db_file, photo_id, frame_sha256="")
+
+    create_app(settings)
+
+    assert frame_file.stat().st_size == 153_600
+    assert db.get_photo(settings.db_file, photo_id)["frame_sha256"]

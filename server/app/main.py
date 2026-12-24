@@ -9,7 +9,8 @@ from fastapi.staticfiles import StaticFiles
 from app.config import WEB_DIR, Settings, load_settings
 from app.db import init_db
 from app.errors import UserError
-from app.routes import page
+from app.routes import frame, page
+from app.services import photos
 
 mimetypes.add_type("text/javascript", ".js")
 
@@ -18,6 +19,8 @@ def create_app(settings: Settings) -> FastAPI:
     init_db(settings.db_file)
     settings.originals_dir.mkdir(exist_ok=True)
     settings.previews_dir.mkdir(exist_ok=True)
+    settings.frame_files_dir.mkdir(exist_ok=True)
+    photos.make_missing_files(settings)
 
     app = FastAPI(title="Ramka na zdjęcia")
     app.state.settings = settings
@@ -39,6 +42,7 @@ def create_app(settings: Settings) -> FastAPI:
         return FileResponse(WEB_DIR / "index.html")
 
     app.include_router(page.router)
+    app.include_router(frame.router)
     for folder in ("css", "js", "fonts"):
         app.mount(f"/{folder}", StaticFiles(directory=WEB_DIR / folder))
     return app

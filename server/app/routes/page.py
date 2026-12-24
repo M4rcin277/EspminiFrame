@@ -19,6 +19,11 @@ class SettingsChange(BaseModel):
     order_mode: Literal["newest", "random"] = None
 
 
+class ShowCommand(BaseModel):
+    action: Literal["photo", "next", "prev", "play", "pause"]
+    id: int = None
+
+
 class CropChange(BaseModel):
     mode: Literal["fill", "whole"] = "fill"
     x: int = Field(50, ge=0, le=100)
@@ -40,6 +45,22 @@ def get_state(request: Request):
 @router.patch("/settings", status_code=204)
 def change_settings(request: Request, change: SettingsChange):
     show.change_settings(request.app.state.settings, change.model_dump(exclude_unset=True))
+
+
+@router.post("/show", status_code=204)
+def control_show(request: Request, command: ShowCommand):
+    settings = request.app.state.settings
+    match command.action:
+        case "photo":
+            show.show_photo(settings, command.id)
+        case "next":
+            show.step(settings, 1)
+        case "prev":
+            show.step(settings, -1)
+        case "play":
+            show.change_settings(settings, {"playing": True})
+        case "pause":
+            show.change_settings(settings, {"playing": False})
 
 
 @router.post("/photos", status_code=201)

@@ -3,7 +3,7 @@ import io
 import pytest
 from PIL import Image
 
-from app.images import PREVIEW_SIZE, Crop, apply_crop, make_preview, open_upright
+from app.images import PREVIEW_SIZE, Crop, apply_crop, make_frame_pixels, make_preview, open_upright
 
 
 def is_close(color, expected):
@@ -67,3 +67,14 @@ def test_preview_is_jpeg_without_exif():
         assert preview.format == "JPEG"
         assert preview.size == PREVIEW_SIZE
         assert not preview.getexif()
+
+
+@pytest.mark.parametrize(
+    "color, expected",
+    [("red", b"\xf8\x00"), ("lime", b"\x07\xe0"), ("blue", b"\x00\x1f"), ("white", b"\xff\xff")],
+)
+def test_frame_pixels(color, expected):
+    pixels = make_frame_pixels(Image.new("RGB", (640, 480), color), Crop())
+
+    assert pixels == expected * 320 * 240
+    assert len(pixels) == 153_600

@@ -34,6 +34,9 @@ MIGRATIONS = [
     ALTER TABLE photos ADD COLUMN crop_y INTEGER NOT NULL DEFAULT 50;
     ALTER TABLE photos ADD COLUMN crop_zoom INTEGER NOT NULL DEFAULT 100;
     """,
+    """
+    ALTER TABLE photos ADD COLUMN frame_sha256 TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 
@@ -60,11 +63,14 @@ def init_db(db_file: Path) -> None:
             )
 
 
-def add_photo(db_file: Path, name: str, original_file: str, added_at: str) -> int:
+def add_photo(
+    db_file: Path, name: str, original_file: str, added_at: str, frame_sha256: str
+) -> int:
     with closing(connect(db_file)) as connection, connection:
         cursor = connection.execute(
-            "INSERT INTO photos (name, original_file, added_at) VALUES (?, ?, ?)",
-            (name, original_file, added_at),
+            "INSERT INTO photos (name, original_file, added_at, frame_sha256)"
+            " VALUES (?, ?, ?, ?)",
+            (name, original_file, added_at, frame_sha256),
         )
         return cursor.lastrowid
 
@@ -101,3 +107,10 @@ def update_frame(db_file: Path, **values) -> None:
     columns = ", ".join(f"{column} = ?" for column in values)
     with closing(connect(db_file)) as connection, connection:
         connection.execute(f"UPDATE frame SET {columns}", tuple(values.values()))
+
+
+def show_photo(db_file: Path, photo_id: int) -> None:
+    with closing(connect(db_file)) as connection, connection:
+        connection.execute(
+            "UPDATE frame SET show_photo_id = ?, show_nr = show_nr + 1", (photo_id,)
+        )

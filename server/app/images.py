@@ -5,6 +5,7 @@ from typing import BinaryIO
 from PIL import Image, ImageOps
 
 ALLOWED_FORMATS = {"JPEG": ".jpg", "PNG": ".png"}
+FRAME_SIZE = (320, 240)
 PREVIEW_SIZE = (640, 480)
 
 
@@ -57,3 +58,13 @@ def apply_crop(image: Image.Image, size: tuple[int, int], crop: Crop) -> Image.I
 
 def make_preview(image: Image.Image, crop: Crop, target: Path | BinaryIO) -> None:
     apply_crop(image, PREVIEW_SIZE, crop).save(target, "JPEG", quality=85)
+
+
+def make_frame_pixels(image: Image.Image, crop: Crop) -> bytes:
+    rgb = apply_crop(image, FRAME_SIZE, crop).tobytes()
+    pixels = bytearray()
+    for i in range(0, len(rgb), 3):
+        red, green, blue = rgb[i : i + 3]
+        value = (red >> 3) << 11 | (green >> 2) << 5 | blue >> 3
+        pixels += value.to_bytes(2, "big")
+    return bytes(pixels)

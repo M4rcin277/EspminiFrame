@@ -25,6 +25,10 @@ class Settings:
     def previews_dir(self) -> Path:
         return self.data_dir / "previews"
 
+    @property
+    def frame_files_dir(self) -> Path:
+        return self.data_dir / "frame"
+
 
 def load_settings(path: Path = SERVER_DIR / "config.toml") -> Settings:
     if not path.exists():
