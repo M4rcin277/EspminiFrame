@@ -1,5 +1,4 @@
 import random
-import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -54,11 +53,6 @@ def step(settings: Settings, direction: int) -> None:
     else:
         photo_id = ids[0]
     db.show_photo(settings.db_file, photo_id)
-
-
-def token_is_valid(settings: Settings, token: str) -> bool:
-    expected = db.get_frame(settings.db_file)["frame_token"]
-    return secrets.compare_digest(token.encode(), expected.encode())
 
 
 def sync(settings: Settings, current_photo_id: int | None) -> dict:

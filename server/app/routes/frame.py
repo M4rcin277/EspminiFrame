@@ -2,12 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from app.services import show
+from app.services import access, show
 
 
 def check_token(request: Request) -> None:
     token = request.headers.get("Authorization", "").removeprefix("Bearer ")
-    if not show.token_is_valid(request.app.state.settings, token):
+    if not access.token_is_valid(request.app.state.settings, token):
         raise HTTPException(401)
 
 

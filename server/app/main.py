@@ -1,9 +1,10 @@
 import mimetypes
+import socket
 
 import uvicorn
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import db
@@ -14,32 +15,39 @@ from app.services import photos
 
 mimetypes.add_type("text/javascript", ".js")
 
+FORM_EXTRA_BYTES = 64 * 1024
+
 
 def create_app(settings: Settings) -> FastAPI:
     db.init_db(settings.db_file)
-    settings.originals_dir.mkdir(exist_ok=True)
-    settings.previews_dir.mkdir(exist_ok=True)
-    settings.frame_files_dir.mkdir(exist_ok=True)
+    for folder in (settings.originals_dir, settings.previews_dir, settings.frame_files_dir):
+        folder.mkdir(exist_ok=True)
     photos.make_missing_files(settings)
 
     app = FastAPI(title="Ramka na zdjęcia")
     app.state.settings = settings
 
-    @app.get("/health")
-    def health():
-        return {"status": "ok"}
+    @app.middleware("http")
+    async def reject_big_requests(request, call_next):
+        if request.method in ("POST", "PATCH"):
+            size = request.headers.get("Content-Length", "")
+            if not size.isdecimal():
+                return error_response(411, "length_required", "Brak rozmiaru danych.")
+            if int(size) > settings.max_file_bytes + FORM_EXTRA_BYTES:
+                return error_response(413, "file_too_big", photos.too_big_message(settings))
+        return await call_next(request)
 
     @app.exception_handler(UserError)
     def show_user_error(request, error: UserError):
-        return JSONResponse({"error": error.code, "message": error.message}, error.status)
+        return error_response(error.status, error.code, error.message)
 
     @app.exception_handler(RequestValidationError)
     def show_validation_error(request, error: RequestValidationError):
-        return JSONResponse({"error": "invalid", "message": "Nieprawidłowe dane."}, 422)
+        return error_response(422, "invalid", "Nieprawidłowe dane.")
 
-    @app.get("/", include_in_schema=False)
-    def index():
-        return FileResponse(WEB_DIR / "index.html")
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
 
     app.include_router(page.router)
     app.include_router(frame.router)
@@ -48,8 +56,30 @@ def create_app(settings: Settings) -> FastAPI:
     return app
 
 
+def error_response(status: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse({"error": code, "message": message}, status)
+
+
+def local_address() -> str:
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        try:
+            probe.connect(("192.0.2.1", 9))
+            return probe.getsockname()[0]
+        except OSError:
+            return "localhost"
+
+
+def print_links(settings: Settings) -> None:
+    row = db.get_frame(settings.db_file)
+    path = f":{settings.port}/r/{row['page_key']}/"
+    print(f"Na tym komputerze: http://localhost{path}")
+    if settings.host != "127.0.0.1":
+        print(f"Na telefonie:      http://{local_address()}{path}")
+    print(f"Token ramki:       {row['frame_token']}", flush=True)
+
+
 if __name__ == "__main__":
     settings = load_settings()
     app = create_app(settings)
-    print(f"Token ramki: {db.get_frame(settings.db_file)['frame_token']}")
-    uvicorn.run(app, host="127.0.0.1", port=settings.port)
+    print_links(settings)
+    uvicorn.run(app, host=settings.host, port=settings.port, access_log=False)

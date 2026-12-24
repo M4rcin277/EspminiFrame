@@ -14,6 +14,8 @@ Copy-Item config.example.toml config.toml
 
 Strona: http://localhost:8000
 
+Link na telefon wypisuje się przy starcie serwera. Telefon musi być w tej samej sieci Wi-Fi.
+
 ## Testy
 ```powershell
 .venv\Scripts\python -m pytest

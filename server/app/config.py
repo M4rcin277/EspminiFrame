@@ -8,6 +8,7 @@ WEB_DIR = SERVER_DIR.parent / "web"
 
 @dataclass(frozen=True)
 class Settings:
+    host: str
     port: int
     data_dir: Path
     max_file_bytes: int
@@ -38,6 +39,7 @@ def load_settings(path: Path = SERVER_DIR / "config.toml") -> Settings:
         data = tomllib.load(file)
 
     return Settings(
+        host=data["server"]["host"],
         port=data["server"]["port"],
         data_dir=SERVER_DIR / data["folders"]["data"],
         max_file_bytes=data["limits"]["max_file_mb"] * 1024 * 1024,

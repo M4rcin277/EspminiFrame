@@ -17,8 +17,7 @@ log = logging.getLogger("uvicorn.error")
 
 def add_photo(settings: Settings, name: str, file: BinaryIO, size: int) -> int:
     if size > settings.max_file_bytes:
-        limit = settings.max_file_bytes // (1024 * 1024)
-        raise UserError(413, "file_too_big", f"Plik jest za duży. Limit to {limit} MB.")
+        raise UserError(413, "file_too_big", too_big_message(settings))
 
     try:
         extension = images.check_image(file, settings.max_pixels)
@@ -42,6 +41,10 @@ def add_photo(settings: Settings, name: str, file: BinaryIO, size: int) -> int:
 
     log.info("Dodano zdjęcie %s", photo_id)
     return photo_id
+
+
+def too_big_message(settings: Settings) -> str:
+    return f"Plik jest za duży. Limit to {settings.max_file_bytes // (1024 * 1024)} MB."
 
 
 def list_photos(settings: Settings) -> list[dict]:
