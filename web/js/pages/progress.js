@@ -18,6 +18,7 @@ function draw() {
   text.textContent = `${seconds} s / ${interval} s`;
 }
 
+// między odpowiedziami serwera strona liczy sekundy sama
 function addSecond() {
   seconds += 1;
   draw();

@@ -59,6 +59,7 @@ export function renderHome(state) {
   }
 }
 
+// zdjęcie, które jest teraz na ramce
 function renderCurrentPhoto(frame, photos) {
   let shown = photos.find((photo) => photo.id === frame.current_photo_id);
   if (!shown) {
@@ -100,6 +101,7 @@ function renderShowCard(frame, photos) {
   contact.textContent = describeContact(frame);
 }
 
+// pasek z miniaturami pod zdjęciem
 function renderFilm(frame, photos) {
   const data = JSON.stringify(photos);
   if (data !== drawnFilm) {

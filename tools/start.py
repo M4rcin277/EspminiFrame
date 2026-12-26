@@ -16,6 +16,7 @@ from app import db  # noqa: E402
 from app.config import load_settings  # noqa: E402
 
 
+# sprawdza, czy serwer już działa
 def responds(address: str) -> bool:
     try:
         with urllib.request.urlopen(f"{address}/health", timeout=1):

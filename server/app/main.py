@@ -20,6 +20,7 @@ mimetypes.add_type("text/javascript", ".js")
 FORM_EXTRA_BYTES = 64 * 1024
 
 
+# składa serwer: baza, obsługa błędów, adresy i pliki strony
 def create_app(settings: Settings) -> FastAPI:
     prepare_data(settings)
 
@@ -47,6 +48,7 @@ def prepare_data(settings: Settings) -> None:
     photos.make_missing_files(settings)
 
 
+# odrzuca za duży plik, zanim serwer go odbierze
 async def reject_big_requests(request: Request, call_next):
     if request.method in ("POST", "PATCH"):
         settings = request.app.state.settings
@@ -70,6 +72,7 @@ def error_response(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse({"error": code, "message": message}, status)
 
 
+# adres komputera w sieci, potrzebny do linku na telefon
 def local_address() -> str:
     probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:

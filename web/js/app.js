@@ -11,6 +11,7 @@ const offlineNote = document.querySelector("#offline-note");
 const sections = document.querySelectorAll("main > section");
 const tabs = document.querySelectorAll(".tabs a");
 
+// wybiera widok po adresie i rysuje go na nowo
 function render() {
   const state = currentState();
   if (state === null) return;
@@ -34,6 +35,7 @@ function render() {
   }
 }
 
+// pokazuje jeden widok i zaznacza jego zakładkę
 function openView(viewName, tabName) {
   for (const section of sections) {
     section.hidden = section.id !== "view-" + viewName;

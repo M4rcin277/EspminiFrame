@@ -16,6 +16,7 @@ PAGE_HEADERS = {
 }
 
 
+# bez dobrego klucza w adresie strona się nie otworzy
 def check_key(request: Request, key: str) -> None:
     if not access.page_key_is_valid(request.app.state.settings, key):
         raise HTTPException(404)
@@ -24,6 +25,7 @@ def check_key(request: Request, key: str) -> None:
 router = APIRouter(prefix="/r/{key}", dependencies=[Depends(check_key)])
 
 
+# klasy poniżej opisują, co strona może wysłać
 class SettingsChange(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -63,6 +65,7 @@ def new_link(request: Request):
     return {"key": access.new_page_key(request.app.state.settings)}
 
 
+# strona pyta o to co 3 sekundy
 @router.get("/api/state")
 def get_state(request: Request):
     settings = request.app.state.settings
@@ -104,6 +107,7 @@ def get_preview(request: Request, photo_id: int):
     return FileResponse(photos.get_preview(request.app.state.settings, photo_id))
 
 
+# podgląd kadru, niczego nie zapisuje
 @router.get("/api/photos/{photo_id}/try-crop")
 def try_crop(request: Request, photo_id: int, crop: CropChange = Query()):
     content = photos.try_crop(request.app.state.settings, photo_id, make_crop(crop))

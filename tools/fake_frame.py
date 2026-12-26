@@ -43,6 +43,7 @@ class FakeFrame:
     def file_of(self, photo: dict) -> Path:
         return self.folder / f"{photo['id']}_{photo['sha256'][:8]}.565"
 
+    # pyta serwer o zmiany i od razu je stosuje
     def sync(self) -> None:
         old = self.index
         new = json.loads(self.request("sync", {"photo_id": self.current}))
@@ -62,6 +63,7 @@ class FakeFrame:
         elif new["photos"] != old["photos"]:
             self.draw()
 
+    # pobiera nowe zdjęcia i kasuje niepotrzebne
     def update_files(self, photos: list[dict]) -> None:
         needed = []
         for photo in photos:
@@ -107,12 +109,14 @@ class FakeFrame:
         self.draw()
         print(f"Na ekranie: zdjęcie {photo_id}")
 
+    # zamiast na ekran zapisuje obraz do pliku
     def draw(self) -> None:
         for photo in self.index["photos"]:
             if photo["id"] == self.current:
                 pixels = self.file_of(photo).read_bytes()
                 rgb565_to_image(pixels).save(self.folder / "ekran.png")
 
+    # zmienia zdjęcie, gdy minie czas
     def tick(self) -> None:
         time_is_up = time.monotonic() - self.changed_at >= self.index["interval_s"]
         if self.current is None or (self.index["playing"] and time_is_up):

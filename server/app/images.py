@@ -25,6 +25,7 @@ class TooManyPixels(Exception):
     pass
 
 
+# sprawdza, czy to prawdziwe zdjęcie i czy nie jest za duże
 def check_image(file: BinaryIO, max_pixels: int) -> str:
     try:
         with Image.open(file, formats=list(ALLOWED_FORMATS)) as image:
@@ -44,6 +45,7 @@ def open_upright(source: Path) -> Image.Image:
         return ImageOps.exif_transpose(image).convert("RGB")
 
 
+# wycina wybrany kawałek i zmniejsza do podanego rozmiaru
 def apply_crop(image: Image.Image, size: tuple[int, int], crop: Crop) -> Image.Image:
     if crop.mode == "whole":
         return ImageOps.pad(image, size, color="black")

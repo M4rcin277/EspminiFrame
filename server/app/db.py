@@ -43,6 +43,7 @@ MIGRATIONS = [
 ]
 
 
+# otwiera bazę, do kolumn można sięgać po nazwie
 def connect(db_file: Path) -> sqlite3.Connection:
     connection = sqlite3.connect(db_file)
     connection.row_factory = sqlite3.Row
@@ -73,6 +74,7 @@ def write(db_file: Path, sql: str, values: tuple = ()) -> int:
         connection.close()
 
 
+# przy starcie serwera tworzy bazę, a za pierwszym razem też klucz i token
 def init_db(db_file: Path) -> None:
     db_file.parent.mkdir(parents=True, exist_ok=True)
     connection = connect(db_file)
@@ -91,6 +93,7 @@ def init_db(db_file: Path) -> None:
         )
 
 
+# dodaje do bazy brakujące tabele i kolumny
 def update_tables(connection: sqlite3.Connection) -> None:
     version = connection.execute("PRAGMA user_version").fetchone()[0]
     if version > len(MIGRATIONS):
@@ -139,5 +142,6 @@ def update_frame(db_file: Path, changes: dict) -> None:
         write(db_file, f"UPDATE frame SET {column} = ?", (value,))
 
 
+# większy numer mówi ramce, że ma zmienić zdjęcie
 def show_photo(db_file: Path, photo_id: int) -> None:
     write(db_file, "UPDATE frame SET show_photo_id = ?, show_nr = show_nr + 1", (photo_id,))

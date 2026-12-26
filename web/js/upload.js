@@ -39,6 +39,7 @@ function uploadDropped(event) {
   uploadAll(Array.from(event.dataTransfer.files));
 }
 
+// wysyła zdjęcia po kolei i na końcu pokazuje błędy
 async function uploadAll(files) {
   if (files.length === 0 || uploading) return;
 

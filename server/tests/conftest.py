@@ -9,6 +9,7 @@ from app.config import Settings
 from app.main import create_app
 
 
+# każdy test ma własny pusty folder i bazę
 @pytest.fixture
 def settings(tmp_path):
     return Settings(
@@ -25,6 +26,7 @@ def client(settings):
     return TestClient(create_app(settings))
 
 
+# adres strony z kluczem
 @pytest.fixture
 def page(client, settings):
     return f"/r/{db.get_frame(settings.db_file)['page_key']}"

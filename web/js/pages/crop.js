@@ -29,6 +29,7 @@ export function isCropping() {
   return photo !== null;
 }
 
+// otwiera się z widoku zdjęcia, a po zakończeniu wywołuje callback
 export function openCrop(chosenPhoto, photoImage, callback) {
   photo = chosenPhoto;
   image = photoImage;
@@ -54,6 +55,7 @@ function changeMode(newMode) {
   showPreview();
 }
 
+// ustawienia kadru z suwaków
 function readCrop() {
   return {
     mode: mode,

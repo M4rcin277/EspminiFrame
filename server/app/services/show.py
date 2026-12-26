@@ -11,6 +11,7 @@ from app.services import photos
 OFFLINE_AFTER_S = 15
 
 
+# stan ramki dla strony
 def frame_state(settings: Settings) -> dict:
     frame = db.get_frame(settings.db_file)
     silence_s = seconds_since(frame["last_seen"])
@@ -66,6 +67,7 @@ def random_photo(ids: list[int], current: int | None) -> int:
     return random.choice(ids)
 
 
+# po ostatnim zdjęciu wraca do pierwszego
 def neighbour(ids: list[int], current: int | None, direction: int) -> int:
     if current not in ids:
         return ids[0]
@@ -73,6 +75,7 @@ def neighbour(ids: list[int], current: int | None, direction: int) -> int:
     return ids[position % len(ids)]
 
 
+# odpowiedź dla ramki: ustawienia, polecenie i lista zdjęć
 def sync(settings: Settings, current_photo_id: int | None) -> dict:
     save_contact(settings, current_photo_id)
     frame = db.get_frame(settings.db_file)
@@ -85,6 +88,7 @@ def sync(settings: Settings, current_photo_id: int | None) -> dict:
     }
 
 
+# zapisuje, kiedy ramka się odezwała i co pokazuje
 def save_contact(settings: Settings, current_photo_id: int | None) -> None:
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     changes = {"last_seen": now}

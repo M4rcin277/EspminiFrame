@@ -15,6 +15,7 @@ from app.images import Crop
 log = logging.getLogger("uvicorn.error")
 
 
+# sprawdza plik, zapisuje go, robi wersję dla ramki i dodaje do bazy
 def add_photo(settings: Settings, name: str, file: BinaryIO, size: int) -> int:
     extension = check_file(settings, file, size)
     original_file = secrets.token_hex(16) + extension
@@ -56,6 +57,7 @@ def too_big_message(settings: Settings) -> str:
     return f"Plik jest za duży. Limit to {limit_mb} MB."
 
 
+# zamienia wiersze z bazy na dane dla strony
 def list_photos(settings: Settings) -> list[dict]:
     result = []
     for row in db.list_photos(settings.db_file):
@@ -94,6 +96,7 @@ def change_crop(settings: Settings, photo_id: int, crop: Crop) -> None:
     make_missing_files(settings)
 
 
+# robi pliki zdjęć, które ich jeszcze nie mają
 def make_missing_files(settings: Settings) -> None:
     for row in db.list_photos(settings.db_file):
         if row["frame_sha256"] == "":
@@ -128,6 +131,7 @@ def get_preview(settings: Settings, photo_id: int) -> Path:
     return preview_path(settings, photo["original_file"])
 
 
+# z oryginału robi podgląd na stronę i plik dla ramki
 def make_files(settings: Settings, original_file: str, crop: Crop) -> str:
     image = images.open_upright(settings.originals_dir / original_file)
     images.make_preview(image, crop, preview_path(settings, original_file))

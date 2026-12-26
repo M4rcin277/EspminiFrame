@@ -6,6 +6,7 @@ SERVER_DIR = Path(__file__).resolve().parent.parent
 WEB_DIR = SERVER_DIR.parent / "web"
 
 
+# ustawienia z config.toml, korzysta z nich cały serwer
 @dataclass(frozen=True)
 class Settings:
     host: str

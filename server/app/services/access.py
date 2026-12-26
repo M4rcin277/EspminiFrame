@@ -14,6 +14,7 @@ def token_is_valid(settings: Settings, token: str) -> bool:
     return is_same(token, frame["frame_token"])
 
 
+# po zmianie klucza stary link przestaje działać
 def new_page_key(settings: Settings) -> str:
     key = secrets.token_urlsafe(32)
     db.update_frame(settings.db_file, {"page_key": key})

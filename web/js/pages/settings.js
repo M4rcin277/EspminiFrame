@@ -25,6 +25,7 @@ function save(changes) {
   run(() => saveSettings(changes), "Zapisano.");
 }
 
+// przechodzi na nowy adres, bo stary już nie działa
 async function openNewLink() {
   const key = await createNewLink();
   location.replace(`../${key}/#settings`);
@@ -32,6 +33,7 @@ async function openNewLink() {
 
 export function renderSettings(state) {
   const frame = state.frame;
+  // nie zmienia pola, w którym ktoś właśnie pisze
   if (document.activeElement !== nameInput) nameInput.value = frame.name;
   if (document.activeElement !== intervalSelect) intervalSelect.value = frame.interval_s;
   setPressed(newestButton, frame.order_mode === "newest");

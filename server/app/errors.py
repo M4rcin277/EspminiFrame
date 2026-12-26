@@ -1,3 +1,4 @@
+# błąd z komunikatem, który widać na stronie
 class UserError(Exception):
     def __init__(self, status: int, code: str, message: str):
         super().__init__(message)

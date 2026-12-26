@@ -45,11 +45,13 @@ export function renderGallery(state) {
   markSelected();
 }
 
+// odznacza zdjęcia, których już nie ma
 function removeMissing(photos) {
   const ids = photos.map((photo) => photo.id);
   selected = selected.filter((id) => ids.includes(id));
 }
 
+// rysuje siatkę tylko wtedy, gdy coś się zmieniło
 function drawTiles(photos, currentId) {
   const data = JSON.stringify([photos, currentId]);
   if (data === drawn) return;
@@ -93,6 +95,7 @@ function createTile(photo, isCurrent) {
   return tile;
 }
 
+// klik otwiera zdjęcie albo je zaznacza
 function openOrSelect(id) {
   if (!selecting) {
     location.hash = "photo-" + id;

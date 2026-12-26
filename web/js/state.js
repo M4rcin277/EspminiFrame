@@ -2,6 +2,7 @@ import { getState } from "./api.js";
 import { showToast } from "./toast.js";
 
 const REFRESH_MS = 3000;
+// ostatnie dane z serwera, korzystają z nich wszystkie widoki
 let state = null;
 let lastError = "";
 let onChange = null;
@@ -10,6 +11,7 @@ export function currentState() {
   return state;
 }
 
+// co 3 sekundy pobiera dane i odświeża widok
 export function startRefreshing(render) {
   onChange = render;
   refresh();
@@ -32,6 +34,7 @@ export async function refresh() {
   }
 }
 
+// wykonuje akcję, pokazuje komunikat i odświeża dane
 export async function run(action, message) {
   try {
     await action();

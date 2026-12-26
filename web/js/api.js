@@ -1,3 +1,4 @@
+// wysyła zapytanie do serwera, a przy błędzie rzuca komunikat
 async function request(path, options) {
   let response;
   try {
@@ -34,6 +35,7 @@ export async function getState() {
   return response.json();
 }
 
+// po zmianie kadru zmienia się wersja, więc przeglądarka pobiera nowy obraz
 export function previewUrl(photo) {
   return `api/photos/${photo.id}/preview?v=${photo.version}`;
 }

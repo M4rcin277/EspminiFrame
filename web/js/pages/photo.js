@@ -50,6 +50,7 @@ function finishCrop() {
   renderPhoto(currentState(), photo.id);
 }
 
+// przy kadrowaniu nie odświeża, żeby nie zgubić zmian
 export function renderPhoto(state, id) {
   if (isCropping() && photo.id === id) return;
   closeCrop();
