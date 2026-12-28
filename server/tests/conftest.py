@@ -29,7 +29,7 @@ def client(settings):
 # adres strony z kluczem
 @pytest.fixture
 def page(client, settings):
-    return f"/r/{db.get_frame(settings.db_file)['page_key']}"
+    return f"/page/{db.get_frame(settings.db_file)['page_key']}"
 
 
 @pytest.fixture

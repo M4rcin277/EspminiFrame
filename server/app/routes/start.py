@@ -18,7 +18,7 @@ def open_page(request: Request):
         raise HTTPException(404)
 
     frame = db.get_frame(request.app.state.settings.db_file)
-    return RedirectResponse(f"/r/{frame['page_key']}/", headers={"Cache-Control": "no-store"})
+    return RedirectResponse(f"/page/{frame['page_key']}/", headers={"Cache-Control": "no-store"})
 
 
 def is_this_computer(request: Request) -> bool:

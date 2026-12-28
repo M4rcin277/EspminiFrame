@@ -22,7 +22,7 @@ def check_key(request: Request, key: str) -> None:
         raise HTTPException(404)
 
 
-router = APIRouter(prefix="/r/{key}", dependencies=[Depends(check_key)])
+router = APIRouter(prefix="/page/{key}", dependencies=[Depends(check_key)])
 
 
 # klasy poniżej opisują, co strona może wysłać

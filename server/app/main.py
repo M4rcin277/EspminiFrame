@@ -88,7 +88,7 @@ def local_address() -> str:
 def print_links(settings: Settings) -> None:
     # print, bo klucze nie mogą być w logu
     row = db.get_frame(settings.db_file)
-    path = f":{settings.port}/r/{row['page_key']}/"
+    path = f":{settings.port}/page/{row['page_key']}/"
     print(f"Na tym komputerze: http://localhost:{settings.port}")
     if settings.host != "127.0.0.1":
         print(f"Na telefonie:      http://{local_address()}{path}")
