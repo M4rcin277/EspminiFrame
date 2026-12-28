@@ -25,7 +25,6 @@ def add_photo(settings: Settings, name: str, file: BinaryIO, size: int) -> int:
         sha256 = make_files(settings, original_file, Crop())
         added_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         photo_id = db.add_photo(settings.db_file, name, original_file, added_at, sha256)
-        db.show_photo(settings.db_file, photo_id)
     except Exception:
         remove_files(settings, original_file)
         raise

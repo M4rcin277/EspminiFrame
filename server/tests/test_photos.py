@@ -1,5 +1,7 @@
 import io
+import sqlite3
 
+import pytest
 from PIL import Image
 
 from app import db
@@ -131,3 +133,17 @@ def test_unfinished_photo_is_completed_after_restart(client, page, settings, mak
 
     assert frame_file.stat().st_size == 153_600
     assert db.get_photo(settings.db_file, photo_id)["frame_sha256"]
+
+
+def test_failed_save_leaves_no_photo(client, page, settings, make_image):
+    # psuje drugi zapis: baza nie pozwala zmienić tabeli frame
+    db.write(
+        settings.db_file,
+        "CREATE TRIGGER broken BEFORE UPDATE ON frame BEGIN SELECT RAISE(ABORT, 'test'); END",
+    )
+
+    with pytest.raises(sqlite3.Error):
+        upload(client, page, make_image())
+
+    assert db.list_photos(settings.db_file) == []
+    assert saved_files(settings) == []

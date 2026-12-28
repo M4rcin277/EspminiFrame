@@ -105,14 +105,24 @@ def update_tables(connection: sqlite3.Connection) -> None:
         connection.executescript(f"BEGIN; {sql} PRAGMA user_version = {version}; COMMIT;")
 
 
+# dodaje zdjęcie i od razu każe ramce je pokazać, zapisuje się oba albo nic
 def add_photo(
     db_file: Path, name: str, original_file: str, added_at: str, frame_sha256: str
 ) -> int:
-    return write(
-        db_file,
-        "INSERT INTO photos (name, original_file, added_at, frame_sha256) VALUES (?, ?, ?, ?)",
-        (name, original_file, added_at, frame_sha256),
-    )
+    connection = connect(db_file)
+    try:
+        cursor = connection.execute(
+            "INSERT INTO photos (name, original_file, added_at, frame_sha256) VALUES (?, ?, ?, ?)",
+            (name, original_file, added_at, frame_sha256),
+        )
+        photo_id = cursor.lastrowid
+        connection.execute(
+            "UPDATE frame SET show_photo_id = ?, show_nr = show_nr + 1", (photo_id,)
+        )
+        connection.commit()
+        return photo_id
+    finally:
+        connection.close()
 
 
 def list_photos(db_file: Path) -> list[sqlite3.Row]:
