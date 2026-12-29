@@ -66,3 +66,18 @@ def test_printed_phone_link_opens_the_page(client, settings, capsys):
     [line] = [line for line in capsys.readouterr().out.splitlines() if "telefonie" in line]
     path = line.split(":8000")[1]
     assert client.get(path).status_code == 200
+
+
+def test_copied_link_opens_the_page(client, page):
+    link = client.get(f"{page}/api/link").json()["link"]
+
+    assert link == f"http://localhost:8000{page}/"
+    assert client.get(link).status_code == 200
+
+
+@pytest.mark.parametrize("path", ["/", "/css/base.css", "/js/app.js"])
+def test_browser_checks_for_new_files(client, page, path):
+    if path == "/":
+        path = f"{page}/"
+
+    assert client.get(path).headers["cache-control"] == "no-cache"

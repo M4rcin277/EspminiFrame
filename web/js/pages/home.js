@@ -1,104 +1,130 @@
-import { controlShow, previewUrl, showPhoto } from "../api.js";
-import { describeContact, setImage, setPressed } from "../helpers.js";
-import { currentState, run } from "../state.js";
-import { renderProgress } from "./progress.js";
+import { changePhoto, controlShow, previewUrl, saveSettings, showPhoto } from "../api.js";
+import { setImage, setPressed } from "../helpers.js";
+import { currentState, reconnect, run } from "../state.js";
 
 const FILM_LENGTH = 20;
-const INTERVALS = { 10: "co 10 sekund", 30: "co 30 sekund", 60: "co minutę", 300: "co 5 minut" };
 
-const emptyText = document.querySelector("#view-home .empty");
-const stage = document.querySelector("#stage");
+const empty = document.querySelector("#home-empty");
 const image = document.querySelector("#now-image");
+const now = document.querySelector("#now");
 const label = document.querySelector("#now-label");
 const title = document.querySelector("#now-name");
-const film = document.querySelector("#film");
+const skipButton = document.querySelector("#skip");
 const prevButton = document.querySelector("#prev");
-const playButton = document.querySelector("#play");
 const nextButton = document.querySelector("#next");
-const playIcon = document.querySelector("#play use");
-const playText = document.querySelector("#play span");
+const film = document.querySelector("#film");
+const filmPhotos = document.querySelector("#film-photos");
 const onButton = document.querySelector("#show-on");
 const offButton = document.querySelector("#show-off");
 const showInfo = document.querySelector("#show-info");
-const showCount = document.querySelector("#show-count");
-const contact = document.querySelector("#home-contact");
+const intervalButtons = document.querySelectorAll("#interval button");
+const brightness = document.querySelector("#brightness");
+const brightnessText = document.querySelector("#brightness-text");
+const reconnectButton = document.querySelector("#reconnect");
 let drawnFilm = "";
 
+skipButton.addEventListener("click", skipOrRestore);
 prevButton.addEventListener("click", () => {
   run(() => controlShow("prev"), "Ramka zmieni zdjęcie za chwilę.");
 });
 nextButton.addEventListener("click", () => {
   run(() => controlShow("next"), "Ramka zmieni zdjęcie za chwilę.");
 });
-playButton.addEventListener("click", () => {
-  if (currentState().frame.playing) stopShow();
-  else startShow();
-});
-onButton.addEventListener("click", startShow);
-offButton.addEventListener("click", stopShow);
-
-function startShow() {
+onButton.addEventListener("click", () => {
   run(() => controlShow("play"), "Pokaz włączony.");
-}
-
-function stopShow() {
+});
+offButton.addEventListener("click", () => {
   run(() => controlShow("pause"), "Pokaz zatrzymany.");
+});
+for (const button of intervalButtons) {
+  button.addEventListener("click", () => {
+    run(() => saveSettings({ interval_s: Number(button.value) }), "Zapisano.");
+  });
 }
+// w trakcie przesuwania zmienia się tylko napis, zapis jest po puszczeniu suwaka
+brightness.addEventListener("input", showBrightness);
+brightness.addEventListener("change", () => {
+  run(() => saveSettings({ brightness: Number(brightness.value) }), "Zapisano.");
+});
+reconnectButton.addEventListener("click", reconnect);
 
 export function renderHome(state) {
-  const frame = state.frame;
   const photos = state.photos;
+  const isEmpty = photos.length === 0;
 
-  renderShowCard(frame, photos);
-  emptyText.hidden = photos.length > 0;
-  stage.hidden = photos.length === 0;
-  if (photos.length > 0) {
-    renderCurrentPhoto(frame, photos);
-    renderControls(frame);
-    renderFilm(frame, photos.slice(0, FILM_LENGTH));
+  empty.hidden = !isEmpty;
+  image.hidden = isEmpty;
+  now.hidden = isEmpty;
+  film.hidden = isEmpty;
+  renderSide(state.frame, photos);
+  if (!isEmpty) {
+    renderCurrentPhoto(state);
+    renderFilm(state.frame, photos.slice(0, FILM_LENGTH));
   }
 }
 
-// zdjęcie, które jest teraz na ramce
-function renderCurrentPhoto(frame, photos) {
-  let shown = photos.find((photo) => photo.id === frame.current_photo_id);
-  if (!shown) {
-    shown = photos[0];
-    label.textContent = "Najnowsze zdjęcie";
-  } else if (frame.online) {
-    label.textContent = "Teraz na ekranie";
-  } else {
-    label.textContent = "Ostatnio na ekranie";
-  }
+// zdjęcie z ramki, a gdy ramka nic nie pokazuje, to najnowsze
+function findShown(state) {
+  const shown = state.photos.find((photo) => photo.id === state.frame.current_photo_id);
+  return shown || state.photos[0];
+}
+
+function renderCurrentPhoto(state) {
+  const frame = state.frame;
+  const shown = findShown(state);
+
+  if (shown.id !== frame.current_photo_id) label.textContent = "Najnowsze zdjęcie";
+  else if (frame.online) label.textContent = "Teraz na ramce";
+  else label.textContent = "Ostatnio na ramce";
 
   setImage(image, previewUrl(shown));
   image.alt = shown.name;
   title.textContent = shown.name;
-  renderProgress(frame);
+  skipButton.textContent = shown.in_show ? "Pomiń" : "Przywróć";
+
+  // przy jednym zdjęciu nie ma na co zmieniać
+  const canChange = frame.online && state.photos.length > 1;
+  prevButton.disabled = !canChange;
+  nextButton.disabled = !canChange;
 }
 
-function renderControls(frame) {
-  prevButton.disabled = !frame.online;
-  playButton.disabled = !frame.online;
-  nextButton.disabled = !frame.online;
-  if (frame.playing) {
-    playIcon.setAttribute("href", "#i-pause");
-    playText.textContent = "Pauza";
-  } else {
-    playIcon.setAttribute("href", "#i-play");
-    playText.textContent = "Start";
+function skipOrRestore() {
+  const state = currentState();
+  const photo = findShown(state);
+  if (!photo.in_show) {
+    run(() => changePhoto(photo.id, { in_show: true }), "Zdjęcie wróciło do pokazu.");
+    return;
+  }
+  run(async () => {
+    // najpierw następne, bo ramka pokazuje jeszcze to pomijane
+    if (state.frame.online) await controlShow("next");
+    await changePhoto(photo.id, { in_show: false });
+  }, "Pominięto.");
+}
+
+function renderSide(frame, photos) {
+  setPressed(onButton, frame.playing);
+  setPressed(offButton, !frame.playing);
+
+  const inShow = photos.filter((photo) => photo.in_show);
+  if (!frame.playing) showInfo.textContent = "Zatrzymany.";
+  else if (photos.length === 0) showInfo.textContent = "Włączony. Ruszy, gdy dodasz zdjęcia.";
+  else if (photos.length === 1) showInfo.textContent = `W pokazie ${inShow.length} z 1 zdjęcia.`;
+  else showInfo.textContent = `W pokazie ${inShow.length} z ${photos.length} zdjęć.`;
+
+  for (const button of intervalButtons) {
+    setPressed(button, Number(button.value) === frame.interval_s);
+  }
+
+  // nie rusza suwaka, który ktoś właśnie przesuwa
+  if (!brightness.matches(":active")) {
+    brightness.value = frame.brightness;
+    showBrightness();
   }
 }
 
-function renderShowCard(frame, photos) {
-  setPressed(onButton, frame.playing);
-  setPressed(offButton, !frame.playing);
-  if (frame.playing) showInfo.textContent = "Włączony, " + INTERVALS[frame.interval_s];
-  else showInfo.textContent = "Zatrzymany";
-
-  const inShow = photos.filter((photo) => photo.in_show);
-  showCount.textContent = `${inShow.length} z ${photos.length}`;
-  contact.textContent = describeContact(frame);
+function showBrightness() {
+  brightnessText.textContent = brightness.value + "%";
 }
 
 // pasek z miniaturami pod zdjęciem
@@ -106,12 +132,11 @@ function renderFilm(frame, photos) {
   const data = JSON.stringify(photos);
   if (data !== drawnFilm) {
     drawnFilm = data;
-    film.replaceChildren();
-    for (const photo of photos) film.append(createThumbnail(photo));
-    film.append(createGalleryLink());
+    filmPhotos.replaceChildren();
+    for (const photo of photos) filmPhotos.append(createThumbnail(photo));
   }
 
-  for (const button of film.querySelectorAll("button")) {
+  for (const button of filmPhotos.querySelectorAll("button")) {
     button.disabled = !frame.online;
     setPressed(button, Number(button.value) === frame.current_photo_id);
   }
@@ -129,12 +154,12 @@ function createThumbnail(photo) {
   button.addEventListener("click", () => {
     run(() => showPhoto(photo.id), "Ramka pokaże to zdjęcie za chwilę.");
   });
-  return button;
-}
 
-function createGalleryLink() {
-  const link = document.createElement("a");
-  link.href = "#gallery";
-  link.textContent = "Wszystkie";
-  return link;
+  if (!photo.in_show) {
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = "Pominięte";
+    button.append(badge);
+  }
+  return button;
 }

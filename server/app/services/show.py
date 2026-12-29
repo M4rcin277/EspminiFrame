@@ -21,6 +21,7 @@ def frame_state(settings: Settings) -> dict:
         "interval_s": frame["interval_s"],
         "order_mode": frame["order_mode"],
         "playing": bool(frame["playing"]),
+        "brightness": frame["brightness"],
         "online": online,
         "last_seen": frame["last_seen"],
         "current_photo_id": frame["current_photo_id"],
@@ -83,6 +84,7 @@ def sync(settings: Settings, current_photo_id: int | None) -> dict:
         "interval_s": frame["interval_s"],
         "order_mode": frame["order_mode"],
         "playing": bool(frame["playing"]),
+        "brightness": frame["brightness"],
         "show": {"nr": frame["show_nr"], "photo_id": frame["show_photo_id"]},
         "photos": photos_for_frame(settings),
     }

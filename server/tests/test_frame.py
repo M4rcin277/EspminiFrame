@@ -118,3 +118,12 @@ def test_shown_time_counts_from_photo_change(client, page, settings, headers, ad
 
     sync(client, headers, second)
     assert frame(client, page)["shown_for_s"] < 10
+
+
+def test_brightness_reaches_the_frame(client, page, headers):
+    assert sync(client, headers)["brightness"] == 100
+
+    client.patch(f"{page}/api/settings", json={"brightness": 40})
+
+    assert sync(client, headers)["brightness"] == 40
+    assert frame(client, page)["brightness"] == 40

@@ -86,7 +86,7 @@ function createTile(photo, isCurrent) {
   if (!photo.in_show) {
     const badge = document.createElement("span");
     badge.className = "badge";
-    badge.textContent = "Poza pokazem";
+    badge.textContent = "Pominięte";
     button.append(badge);
   }
 

@@ -1,4 +1,4 @@
-const VISIBLE_MS = 5000;
+const VISIBLE_MS = 2000;
 const element = document.querySelector("#toast");
 let timer;
 

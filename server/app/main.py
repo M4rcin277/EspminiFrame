@@ -1,5 +1,4 @@
 import mimetypes
-import socket
 
 import uvicorn
 from fastapi import FastAPI, Request
@@ -11,7 +10,7 @@ from app import db
 from app.config import WEB_DIR, Settings, load_settings
 from app.errors import UserError
 from app.routes import frame, page, start
-from app.services import photos
+from app.services import access, photos
 
 # poprawny typ plików .js w Windows
 mimetypes.add_type("text/javascript", ".js")
@@ -28,6 +27,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.settings = settings
 
     app.middleware("http")(reject_big_requests)
+    app.middleware("http")(check_for_new_files)
     app.add_exception_handler(UserError, show_user_error)
     app.add_exception_handler(RequestValidationError, show_validation_error)
 
@@ -60,6 +60,13 @@ async def reject_big_requests(request: Request, call_next):
     return await call_next(request)
 
 
+# bez tego przeglądarka po zmianach miesza nowy HTML ze starym CSS
+async def check_for_new_files(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-cache")
+    return response
+
+
 def show_user_error(request: Request, error: UserError) -> JSONResponse:
     return error_response(error.status, error.code, error.message)
 
@@ -72,26 +79,12 @@ def error_response(status: int, code: str, message: str) -> JSONResponse:
     return JSONResponse({"error": code, "message": message}, status)
 
 
-# adres komputera w sieci, potrzebny do linku na telefon
-def local_address() -> str:
-    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        # niczego nie wysyła, tylko wybiera kartę sieciową
-        probe.connect(("192.0.2.1", 9))
-        return probe.getsockname()[0]
-    except OSError:
-        return "localhost"
-    finally:
-        probe.close()
-
-
 def print_links(settings: Settings) -> None:
     # print, bo klucze nie mogą być w logu
     row = db.get_frame(settings.db_file)
-    path = f":{settings.port}/page/{row['page_key']}/"
     print(f"Na tym komputerze: http://localhost:{settings.port}")
     if settings.host != "127.0.0.1":
-        print(f"Na telefonie:      http://{local_address()}{path}")
+        print(f"Na telefonie:      {access.page_link(settings)}")
     # znak = jest potrzebny, gdy token zaczyna się od -
     print(f"Udawana ramka:     --token={row['frame_token']}", flush=True)
 

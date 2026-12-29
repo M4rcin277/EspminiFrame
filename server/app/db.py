@@ -40,6 +40,9 @@ MIGRATIONS = [
     """
     ALTER TABLE frame ADD COLUMN current_since TEXT;
     """,
+    """
+    ALTER TABLE frame ADD COLUMN brightness INTEGER NOT NULL DEFAULT 100;
+    """,
 ]
 
 

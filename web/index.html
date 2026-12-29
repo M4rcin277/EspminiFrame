@@ -17,62 +17,80 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
-    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 8a8 8 0 1 0 1 4M20 3v5h-5"/></symbol>
     <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2v15h15M2 7h15v15"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
   </svg>
   <header>
-    <span title="Bateria"><svg class="icon" aria-label="Bateria"><use href="#i-battery"/></svg><span id="battery">–</span></span>
-    <span id="clock"></span>
-    <span id="frame-status">Łączę…</span>
+    <h1 id="frame-name">Ramka</h1>
+    <nav class="tabs" aria-label="Menu">
+      <a href="#home">Główna</a>
+      <a href="#gallery">Galeria</a>
+      <a href="#settings">Ustawienia</a>
+    </nav>
+    <div class="status">
+      <span title="Bateria"><svg class="icon" aria-label="Bateria"><use href="#i-battery"/></svg><span id="battery">–%</span></span>
+      <span id="frame-status">Łączę…</span>
+    </div>
   </header>
-  <nav class="tabs" aria-label="Menu">
-    <a href="#home">Główna</a>
-    <a href="#gallery">Galeria</a>
-    <a href="#settings">Ustawienia</a>
-  </nav>
   <main>
     <p id="offline-note" class="note" hidden>Ramka jest wyłączona. Możesz dodawać i porządkować zdjęcia, a ramka pobierze zmiany po włączeniu.</p>
 
     <section id="view-home" hidden>
-      <p class="empty" hidden>Nie ma jeszcze zdjęć. Dodaj pierwsze, a pojawi się tutaj.</p>
-      <div id="stage" class="columns">
+      <div class="columns home-columns">
         <div>
-          <img id="now-image" alt="">
-          <div id="film" role="group" aria-label="Wybierz zdjęcie na ekran"></div>
-        </div>
-        <div id="now">
-          <p id="now-label" class="soft"></p>
-          <h2 id="now-name"></h2>
-          <div id="progress">
-            <div class="track"><div id="progress-bar"></div></div>
-            <span id="progress-text"></span>
+          <div class="picture">
+            <div id="home-empty">
+              <h2>Nie ma jeszcze zdjęć</h2>
+              <p class="soft">Dodaj pierwsze, a pojawi się na ramce.</p>
+              <label class="button primary upload"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Dodaj nowe zdjęcia</span><input type="file" accept="image/jpeg,image/png" multiple></label>
+              <p class="hint soft">Możesz też przeciągnąć je tutaj.</p>
+            </div>
+            <img id="now-image" alt="">
           </div>
-          <div id="controls" class="seg" role="group" aria-label="Sterowanie pokazem">
-            <button id="prev" type="button"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg>Poprzednie</button>
-            <button id="play" type="button"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span></span></button>
-            <button id="next" type="button">Następne<svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+          <div id="now">
+            <div>
+              <p id="now-label" class="soft"></p>
+              <h2 id="now-name"></h2>
+            </div>
+            <button id="skip" class="button small" type="button"></button>
+            <button id="prev" class="button small" type="button" aria-label="Poprzednie zdjęcie"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+            <button id="next" class="button small" type="button" aria-label="Następne zdjęcie"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+          </div>
+          <div id="film" role="group" aria-label="Wybierz zdjęcie na ramkę">
+            <label class="add-tile upload" title="Dodaj nowe zdjęcia"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><input type="file" aria-label="Dodaj nowe zdjęcia" accept="image/jpeg,image/png" multiple></label>
+            <div id="film-photos"></div>
           </div>
         </div>
-      </div>
-      <div class="columns">
-        <div class="add">
-          <label class="button primary upload"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Dodaj nowe zdjęcia</span><input type="file" accept="image/jpeg,image/png" multiple></label>
-          <p class="hint soft">Możesz też przeciągnąć zdjęcia na tę stronę.</p>
-        </div>
-        <div class="card">
-          <div class="row">
-            <span>Pokaz slajdów<small id="show-info"></small></span>
+        <div class="card side">
+          <div class="line">
+            <h2>Pokaz slajdów</h2>
             <div class="seg" role="group" aria-label="Pokaz slajdów">
               <button id="show-on" type="button">Wł.</button>
               <button id="show-off" type="button">Wył.</button>
             </div>
           </div>
-          <div class="facts">
-            <div><span class="soft">W pokazie</span><strong id="show-count"></strong></div>
-            <div><span class="soft">Kontakt</span><strong id="home-contact"></strong></div>
+          <p id="show-info" class="soft"></p>
+          <h3>Zmieniaj zdjęcie co</h3>
+          <div id="interval" class="seg" role="group" aria-label="Zmieniaj zdjęcie co">
+            <button type="button" value="30">30 s</button>
+            <button type="button" value="60">1 min</button>
+            <button type="button" value="300">5 min</button>
+            <button type="button" value="3600">1 godz.</button>
           </div>
+          <label class="line" for="brightness">
+            <h3>Jasność ekranu</h3>
+            <span id="brightness-text" class="soft"></span>
+          </label>
+          <input id="brightness" type="range" min="10" max="100" step="10">
+          <hr>
+          <div class="line">
+            <h2>Pamięć</h2>
+            <strong>– z – GB</strong>
+          </div>
+          <div class="bar"></div>
+          <p class="soft">Pojawi się, gdy ramka poda te dane.</p>
+          <button id="reconnect" class="button small" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Połącz ponownie</button>
         </div>
       </div>
     </section>
@@ -143,35 +161,48 @@
       </div>
     </section>
 
-    <section id="view-settings" class="column" hidden>
-      <h2>Ramka</h2>
-      <div class="card">
-        <label class="row">Nazwa <input id="set-name" type="text" maxlength="30"></label>
-      </div>
-      <h2>Pokaz slajdów</h2>
-      <div class="card">
-        <div class="row">
-          <span>Kolejność</span>
-          <div class="seg" role="group" aria-label="Kolejność">
-            <button id="order-newest" type="button">Najnowsze</button>
-            <button id="order-random" type="button">Losowo</button>
+    <section id="view-settings" hidden>
+      <div class="columns settings-columns">
+        <div>
+          <h2>Ramka i dostęp</h2>
+          <div class="card">
+            <label class="row">Nazwa <input id="set-name" type="text" maxlength="30"></label>
+            <div class="row">
+              <p>Link do tej strony<small>Kto go ma, może zmieniać zdjęcia</small></p>
+              <div class="buttons">
+                <button id="copy-link" class="button small" type="button">Kopiuj link</button>
+                <button id="new-link" class="button small" type="button">Nowy link</button>
+              </div>
+            </div>
+            <!-- przyciski z disabled czekają na prawdziwą ramkę albo na kosz -->
+            <div class="row">
+              <p>Restart ramki<small>Zadziała po podłączeniu prawdziwej ramki</small></p>
+              <button class="button small" type="button" disabled>Uruchom ponownie</button>
+            </div>
+            <div class="row">
+              <p>Usuwanie zdjęć<small id="photos-info"></small></p>
+              <button id="delete-all" class="button small danger" type="button">Usuń wszystkie</button>
+            </div>
           </div>
         </div>
-        <label class="row">Zmiana zdjęcia
-          <select id="set-interval">
-            <option value="10">co 10 sekund</option>
-            <option value="30">co 30 sekund</option>
-            <option value="60">co minutę</option>
-            <option value="300">co 5 minut</option>
-          </select>
-        </label>
-      </div>
-      <h2>Połączenie</h2>
-      <div class="card">
-        <div class="row"><span>Ostatni kontakt z ramką</span><strong id="last-seen"></strong></div>
-        <div class="row">
-          <span>Link do tej strony<small>Kto go ma, może zmieniać zdjęcia</small></span>
-          <button id="new-link" class="button" type="button">Nowy link</button>
+        <div>
+          <h2>Wi-Fi</h2>
+          <div class="card">
+            <div class="row">
+              <p>Sieć: –<small>Pojawi się, gdy ramka poda te dane</small></p>
+              <button class="button small" type="button" disabled>Zmień sieć</button>
+            </div>
+            <div class="row">
+              <p>Stara sieć już nie działa?<small>Na razie nową sieć wpisuje się w programie ramki i wgrywa kablem USB. Zdjęcia zostają na karcie.</small></p>
+            </div>
+          </div>
+          <h2>Kosz</h2>
+          <div class="card">
+            <div class="row">
+              <p>Kosz jeszcze nie działa<small>Usunięte zdjęcia znikają od razu</small></p>
+              <button class="button small" type="button" disabled>Otwórz kosz</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>

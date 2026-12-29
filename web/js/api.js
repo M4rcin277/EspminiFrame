@@ -63,6 +63,12 @@ export function saveSettings(changes) {
   return sendJson("PATCH", "settings", changes);
 }
 
+export async function getLink() {
+  const response = await request("link");
+  const body = await response.json();
+  return body.link;
+}
+
 export async function createNewLink() {
   const response = await sendJson("POST", "new-link", {});
   const body = await response.json();

@@ -30,8 +30,9 @@ class SettingsChange(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     name: str = Field(None, min_length=1, max_length=30)
-    interval_s: Literal[10, 30, 60, 300] = None
+    interval_s: Literal[30, 60, 300, 3600] = None
     order_mode: Literal["newest", "random"] = None
+    brightness: int = Field(None, ge=10, le=100)
 
 
 class ShowCommand(BaseModel):
@@ -58,6 +59,11 @@ class PhotoChange(BaseModel):
 @router.get("/")
 def index():
     return FileResponse(WEB_DIR / "index.html", headers=PAGE_HEADERS)
+
+
+@router.get("/api/link")
+def get_link(request: Request):
+    return {"link": access.page_link(request.app.state.settings)}
 
 
 @router.post("/api/new-link")

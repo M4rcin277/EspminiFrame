@@ -1,4 +1,3 @@
-import { startClock } from "./clock.js";
 import { renderGallery } from "./pages/gallery.js";
 import { renderHome } from "./pages/home.js";
 import { renderPhoto } from "./pages/photo.js";
@@ -6,6 +5,7 @@ import { renderSettings } from "./pages/settings.js";
 import { currentState, startRefreshing } from "./state.js";
 import { setUpUpload } from "./upload.js";
 
+const frameName = document.querySelector("#frame-name");
 const frameStatus = document.querySelector("#frame-status");
 const offlineNote = document.querySelector("#offline-note");
 const sections = document.querySelectorAll("main > section");
@@ -48,6 +48,7 @@ function openView(viewName, tabName) {
 
 function renderTop(frame) {
   document.title = frame.name;
+  frameName.textContent = frame.name;
   offlineNote.hidden = frame.online;
   if (frame.online) {
     frameStatus.textContent = "Podłączona";
@@ -65,5 +66,4 @@ function changeView() {
 
 window.addEventListener("hashchange", changeView);
 setUpUpload();
-startClock();
 startRefreshing(render);
