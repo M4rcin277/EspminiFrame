@@ -8,7 +8,7 @@ from app.services import access, show
 # każde zapytanie ramki musi mieć dobry token
 def check_token(request: Request) -> None:
     token = request.headers.get("Authorization", "").removeprefix("Bearer ")
-    if not access.token_is_valid(request.app.state.settings, token):
+    if not access.token_is_valid(token):
         raise HTTPException(401)
 
 
@@ -21,8 +21,8 @@ class FrameStatus(BaseModel):
 
 # ramka mówi, co pokazuje, i dostaje ustawienia z listą zdjęć
 @router.post("/sync")
-def sync(request: Request, status: FrameStatus):
-    return show.sync(request.app.state.settings, status.photo_id)
+def sync(status: FrameStatus):
+    return show.sync(status.photo_id)
 
 
 # ramka pobiera tu gotowe zdjęcie

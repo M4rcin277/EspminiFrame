@@ -44,3 +44,11 @@ export async function run(action, message) {
   }
   await refresh();
 }
+
+// ramka sama łączy się z serwerem, tu tylko sprawdzamy, czy się odzywa
+export async function reconnect() {
+  await refresh();
+  if (lastError !== "") showToast(lastError);
+  else if (state.frame.online) showToast("Ramka jest podłączona.");
+  else showToast("Ramka się nie odzywa. Sprawdź jej zasilanie i Wi-Fi.");
+}

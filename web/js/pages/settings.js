@@ -1,28 +1,48 @@
-import { createNewLink, saveSettings } from "../api.js";
-import { describeContact, setPressed } from "../helpers.js";
-import { run } from "../state.js";
+import { createNewLink, deletePhoto, getLink, saveSettings } from "../api.js";
+import { currentState, run } from "../state.js";
+import { showToast } from "../toast.js";
 
 const nameInput = document.querySelector("#set-name");
-const newestButton = document.querySelector("#order-newest");
-const randomButton = document.querySelector("#order-random");
-const intervalSelect = document.querySelector("#set-interval");
-const lastSeen = document.querySelector("#last-seen");
+const copyLinkButton = document.querySelector("#copy-link");
 const newLinkButton = document.querySelector("#new-link");
+const photosInfo = document.querySelector("#photos-info");
+const deleteAllButton = document.querySelector("#delete-all");
 
-nameInput.addEventListener("change", () => save({ name: nameInput.value }));
-newestButton.addEventListener("click", () => save({ order_mode: "newest" }));
-randomButton.addEventListener("click", () => save({ order_mode: "random" }));
-intervalSelect.addEventListener("change", () => {
-  save({ interval_s: Number(intervalSelect.value) });
+nameInput.addEventListener("change", () => {
+  run(() => saveSettings({ name: nameInput.value }), "Zapisano.");
 });
+copyLinkButton.addEventListener("click", copyLink);
 newLinkButton.addEventListener("click", () => {
   if (confirm("Stary link przestanie działać na wszystkich urządzeniach. Utworzyć nowy?")) {
     run(openNewLink, "Utworzono nowy link.");
   }
 });
+deleteAllButton.addEventListener("click", deleteAll);
 
-function save(changes) {
-  run(() => saveSettings(changes), "Zapisano.");
+export function renderSettings(state) {
+  // nie zmienia pola, w którym ktoś właśnie pisze
+  if (document.activeElement !== nameInput) nameInput.value = state.frame.name;
+  photosInfo.textContent = "Dodane zdjęcia: " + state.photos.length;
+  deleteAllButton.disabled = state.photos.length === 0;
+}
+
+// link daje serwer, bo adres localhost nie działa na telefonie
+async function copyLink() {
+  let link;
+  try {
+    link = await getLink();
+  } catch (error) {
+    showToast(error.message);
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(link);
+    showToast("Skopiowano link.");
+  } catch {
+    // bez https przeglądarka może nie pozwolić, wtedy kopiuje się ręcznie
+    prompt("Skopiuj ten link:", link);
+  }
 }
 
 // przechodzi na nowy adres, bo stary już nie działa
@@ -31,12 +51,10 @@ async function openNewLink() {
   location.replace(`../${key}/#settings`);
 }
 
-export function renderSettings(state) {
-  const frame = state.frame;
-  // nie zmienia pola, w którym ktoś właśnie pisze
-  if (document.activeElement !== nameInput) nameInput.value = frame.name;
-  if (document.activeElement !== intervalSelect) intervalSelect.value = frame.interval_s;
-  setPressed(newestButton, frame.order_mode === "newest");
-  setPressed(randomButton, frame.order_mode === "random");
-  lastSeen.textContent = describeContact(frame);
+function deleteAll() {
+  const photos = currentState().photos;
+  if (!confirm(`Usunąć wszystkie zdjęcia (${photos.length})? Tego nie da się cofnąć.`)) return;
+  run(async () => {
+    for (const photo of photos) await deletePhoto(photo.id);
+  }, "Usunięto wszystkie zdjęcia.");
 }

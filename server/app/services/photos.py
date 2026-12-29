@@ -11,6 +11,7 @@ from app import db, images
 from app.config import Settings
 from app.errors import UserError
 from app.images import Crop
+from app.models import Photo
 
 log = logging.getLogger("uvicorn.error")
 
@@ -24,7 +25,10 @@ def add_photo(settings: Settings, name: str, file: BinaryIO, size: int) -> int:
         save_original(settings, original_file, file)
         sha256 = make_files(settings, original_file, Crop())
         added_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        photo_id = db.add_photo(settings.db_file, name, original_file, added_at, sha256)
+        photo = Photo(
+            name=name, original_file=original_file, added_at=added_at, frame_sha256=sha256
+        )
+        photo_id = db.add_photo(photo)
     except Exception:
         remove_files(settings, original_file)
         raise
@@ -57,33 +61,33 @@ def too_big_message(settings: Settings) -> str:
 
 
 # zamienia wiersze z bazy na dane dla strony
-def list_photos(settings: Settings) -> list[dict]:
+def list_photos() -> list[dict]:
     result = []
-    for row in db.list_photos(settings.db_file):
+    for row in db.list_photos():
         photo = {
-            "id": row["id"],
-            "name": row["name"],
-            "added_at": row["added_at"],
-            "in_show": bool(row["in_show"]),
+            "id": row.id,
+            "name": row.name,
+            "added_at": row.added_at,
+            "in_show": row.in_show,
             "crop": {
-                "mode": row["crop_mode"],
-                "x": row["crop_x"],
-                "y": row["crop_y"],
-                "zoom": row["crop_zoom"],
+                "mode": row.crop_mode,
+                "x": row.crop_x,
+                "y": row.crop_y,
+                "zoom": row.crop_zoom,
             },
-            "version": row["frame_sha256"][:8],
+            "version": row.frame_sha256[:8],
         }
         result.append(photo)
     return result
 
 
-def set_in_show(settings: Settings, photo_id: int, in_show: bool) -> None:
-    find_photo(settings, photo_id)
-    db.update_photo(settings.db_file, photo_id, {"in_show": in_show})
+def set_in_show(photo_id: int, in_show: bool) -> None:
+    find_photo(photo_id)
+    db.update_photo(photo_id, {"in_show": in_show})
 
 
 def change_crop(settings: Settings, photo_id: int, crop: Crop) -> None:
-    find_photo(settings, photo_id)
+    find_photo(photo_id)
     changes = {
         "frame_sha256": "",  # pusta suma = pliki do zrobienia
         "crop_mode": crop.mode,
@@ -91,43 +95,43 @@ def change_crop(settings: Settings, photo_id: int, crop: Crop) -> None:
         "crop_y": crop.y,
         "crop_zoom": crop.zoom,
     }
-    db.update_photo(settings.db_file, photo_id, changes)
+    db.update_photo(photo_id, changes)
     make_missing_files(settings)
 
 
 # robi pliki zdjęć, które ich jeszcze nie mają
 def make_missing_files(settings: Settings) -> None:
-    for row in db.list_photos(settings.db_file):
-        if row["frame_sha256"] == "":
+    for row in db.list_photos():
+        if row.frame_sha256 == "":
             remake_files(settings, row)
 
 
-def remake_files(settings: Settings, photo) -> None:
+def remake_files(settings: Settings, photo: Photo) -> None:
     try:
-        sha256 = make_files(settings, photo["original_file"], saved_crop(photo))
-        db.update_photo(settings.db_file, photo["id"], {"frame_sha256": sha256})
+        sha256 = make_files(settings, photo.original_file, saved_crop(photo))
+        db.update_photo(photo.id, {"frame_sha256": sha256})
     except OSError:
-        log.exception("Nie udało się przygotować zdjęcia %s", photo["id"])
+        log.exception("Nie udało się przygotować zdjęcia %s", photo.id)
 
 
 def try_crop(settings: Settings, photo_id: int, crop: Crop) -> bytes:
-    photo = find_photo(settings, photo_id)
-    image = images.open_upright(settings.originals_dir / photo["original_file"])
+    photo = find_photo(photo_id)
+    image = images.open_upright(settings.originals_dir / photo.original_file)
     preview = io.BytesIO()
     images.make_preview(image, crop, preview)
     return preview.getvalue()
 
 
 def delete_photo(settings: Settings, photo_id: int) -> None:
-    photo = find_photo(settings, photo_id)
-    db.delete_photo(settings.db_file, photo_id)
-    remove_files(settings, photo["original_file"])
+    photo = find_photo(photo_id)
+    db.delete_photo(photo_id)
+    remove_files(settings, photo.original_file)
     log.info("Usunięto zdjęcie %s", photo_id)
 
 
 def get_preview(settings: Settings, photo_id: int) -> Path:
-    photo = find_photo(settings, photo_id)
-    return preview_path(settings, photo["original_file"])
+    photo = find_photo(photo_id)
+    return preview_path(settings, photo.original_file)
 
 
 # z oryginału robi podgląd na stronę i plik dla ramki
@@ -156,12 +160,12 @@ def frame_file_path(settings: Settings, original_file: str) -> Path:
     return path.with_suffix(".565")
 
 
-def saved_crop(photo) -> Crop:
-    return Crop(photo["crop_mode"], photo["crop_x"], photo["crop_y"], photo["crop_zoom"])
+def saved_crop(photo: Photo) -> Crop:
+    return Crop(photo.crop_mode, photo.crop_x, photo.crop_y, photo.crop_zoom)
 
 
-def find_photo(settings: Settings, photo_id: int):
-    photo = db.get_photo(settings.db_file, photo_id)
+def find_photo(photo_id: int) -> Photo:
+    photo = db.get_photo(photo_id)
     if photo is None:
         raise UserError(404, "not_found", "Nie ma już takiego zdjęcia.")
     return photo

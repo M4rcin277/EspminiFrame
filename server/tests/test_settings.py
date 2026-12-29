@@ -14,7 +14,7 @@ def test_settings_are_saved(client, page):
     assert frame(client, page)["order_mode"] == "newest"
 
 
-@pytest.mark.parametrize("change", [{"name": "  "}, {"name": None}, {"interval_s": 7}])
+@pytest.mark.parametrize("change", [{"name": "  "}, {"name": None}, {"interval_s": 7}, {"brightness": 5}])
 def test_wrong_settings_are_rejected(client, page, change):
     response = client.patch(f"{page}/api/settings", json=change)
 

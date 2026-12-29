@@ -27,8 +27,17 @@
   color: #ffffff;
 }
 
+.button.small {
+  min-height: 44px;
+  font-size: 16px;
+}
+
 .danger {
   color: var(--bad);
+}
+
+.button.danger {
+  border-color: var(--bad);
 }
 
 .upload:has(:focus-visible) {
@@ -45,14 +54,10 @@
 }
 
 .tabs {
-  position: sticky;
-  top: 0;
-  z-index: 3;
   display: flex;
+  grid-row: 2;
+  grid-column: 1 / -1;
   justify-content: center;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--edge);
-  background: var(--bg);
 }
 
 .tabs a {
@@ -106,6 +111,7 @@
   border-left: 1px solid var(--edge);
   content: "";
   transform: skewX(-14deg);
+  transition: background 0.25s;
 }
 
 .seg > :first-child::before {
@@ -142,6 +148,35 @@
 
 .seg button:focus-visible {
   outline-offset: -4px;
+}
+
+input[type="range"] {
+  width: 100%;
+  margin: 0;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  appearance: none;
+  background: linear-gradient(var(--edge), var(--edge)) center / 100% 2px no-repeat;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  width: 12px;
+  height: 26px;
+  border-radius: 5px;
+  appearance: none;
+  background: var(--accent);
+  transform: skewX(-14deg);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 26px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--accent);
+  transform: skewX(-14deg);
 }
 
 button:disabled {
@@ -191,6 +226,7 @@ button:disabled {
   border-radius: 8px;
   background: none;
   cursor: pointer;
+  font: inherit;
 }
 
 #photos img {

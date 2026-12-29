@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 SCREEN_SIZE = (320, 240)
 SYNC_EVERY_S = 2
@@ -23,7 +23,7 @@ class FakeFrame:
         self.folder.mkdir(parents=True, exist_ok=True)
         self.index_file = folder / "index.json"
         self.index = {
-            "interval_s": 30, "order_mode": "newest", "playing": True,
+            "interval_s": 30, "order_mode": "newest", "playing": True, "brightness": 100,
             "show": {"nr": 0, "photo_id": None}, "photos": [],
         }
         if self.index_file.exists():
@@ -60,7 +60,7 @@ class FakeFrame:
             self.show(command["photo_id"])
         elif self.current not in ids:
             self.next_photo()
-        elif new["photos"] != old["photos"]:
+        elif new["photos"] != old["photos"] or new["brightness"] != old.get("brightness"):
             self.draw()
 
     # pobiera nowe zdjęcia i kasuje niepotrzebne
@@ -114,7 +114,11 @@ class FakeFrame:
         for photo in self.index["photos"]:
             if photo["id"] == self.current:
                 pixels = self.file_of(photo).read_bytes()
-                rgb565_to_image(pixels).save(self.folder / "ekran.png")
+                image = rgb565_to_image(pixels)
+                # prawdziwa ramka przyciemni podświetlenie, tu przyciemniamy obraz
+                brightness = self.index.get("brightness", 100)
+                image = ImageEnhance.Brightness(image).enhance(brightness / 100)
+                image.save(self.folder / "ekran.png")
 
     # zmienia zdjęcie, gdy minie czas
     def tick(self) -> None:
