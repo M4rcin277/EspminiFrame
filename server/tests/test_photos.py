@@ -1,8 +1,10 @@
 import io
 import sqlite3
+from contextlib import closing
 
 import pytest
 from PIL import Image
+from sqlalchemy.exc import SQLAlchemyError
 
 from app import db
 from app.main import create_app
@@ -127,23 +129,23 @@ def test_unfinished_photo_is_completed_after_restart(client, page, settings, mak
     photo_id = upload(client, page, make_image()).json()["id"]
     [frame_file] = settings.frame_files_dir.iterdir()
     frame_file.unlink()
-    db.update_photo(settings.db_file, photo_id, {"frame_sha256": ""})
+    db.update_photo(photo_id, {"frame_sha256": ""})
 
     create_app(settings)
 
     assert frame_file.stat().st_size == 153_600
-    assert db.get_photo(settings.db_file, photo_id)["frame_sha256"]
+    assert db.get_photo(photo_id).frame_sha256
 
 
 def test_failed_save_leaves_no_photo(client, page, settings, make_image):
     # psuje drugi zapis: baza nie pozwala zmienić tabeli frame
-    db.write(
-        settings.db_file,
-        "CREATE TRIGGER broken BEFORE UPDATE ON frame BEGIN SELECT RAISE(ABORT, 'test'); END",
-    )
+    with closing(sqlite3.connect(settings.db_file)) as connection:
+        connection.execute(
+            "CREATE TRIGGER broken BEFORE UPDATE ON frame BEGIN SELECT RAISE(ABORT, 'test'); END"
+        )
 
-    with pytest.raises(sqlite3.Error):
+    with pytest.raises(SQLAlchemyError):
         upload(client, page, make_image())
 
-    assert db.list_photos(settings.db_file) == []
+    assert db.list_photos() == []
     assert saved_files(settings) == []

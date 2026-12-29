@@ -81,12 +81,12 @@ def error_response(status: int, code: str, message: str) -> JSONResponse:
 
 def print_links(settings: Settings) -> None:
     # print, bo klucze nie mogą być w logu
-    row = db.get_frame(settings.db_file)
+    row = db.get_frame()
     print(f"Na tym komputerze: http://localhost:{settings.port}")
     if settings.host != "127.0.0.1":
         print(f"Na telefonie:      {access.page_link(settings)}")
     # znak = jest potrzebny, gdy token zaczyna się od -
-    print(f"Udawana ramka:     --token={row['frame_token']}", flush=True)
+    print(f"Udawana ramka:     --token={row.frame_token}", flush=True)
 
 
 if __name__ == "__main__":

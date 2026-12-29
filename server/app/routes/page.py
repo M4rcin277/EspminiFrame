@@ -18,7 +18,7 @@ PAGE_HEADERS = {
 
 # bez dobrego klucza w adresie strona się nie otworzy
 def check_key(request: Request, key: str) -> None:
-    if not access.page_key_is_valid(request.app.state.settings, key):
+    if not access.page_key_is_valid(key):
         raise HTTPException(404)
 
 
@@ -67,36 +67,34 @@ def get_link(request: Request):
 
 
 @router.post("/api/new-link")
-def new_link(request: Request):
-    return {"key": access.new_page_key(request.app.state.settings)}
+def new_link():
+    return {"key": access.new_page_key()}
 
 
 # strona pyta o to co 3 sekundy
 @router.get("/api/state")
-def get_state(request: Request):
-    settings = request.app.state.settings
-    return {"frame": show.frame_state(settings), "photos": photos.list_photos(settings)}
+def get_state():
+    return {"frame": show.frame_state(), "photos": photos.list_photos()}
 
 
 @router.patch("/api/settings", status_code=204)
-def change_settings(request: Request, change: SettingsChange):
+def change_settings(change: SettingsChange):
     changes = change.model_dump(exclude_unset=True)
-    show.change_settings(request.app.state.settings, changes)
+    show.change_settings(changes)
 
 
 @router.post("/api/show", status_code=204)
-def control_show(request: Request, command: ShowCommand):
-    settings = request.app.state.settings
+def control_show(command: ShowCommand):
     if command.action == "photo":
-        show.show_photo(settings, command.id)
+        show.show_photo(command.id)
     elif command.action == "next":
-        show.step(settings, 1)
+        show.step(1)
     elif command.action == "prev":
-        show.step(settings, -1)
+        show.step(-1)
     elif command.action == "play":
-        show.change_settings(settings, {"playing": True})
+        show.change_settings({"playing": True})
     elif command.action == "pause":
-        show.change_settings(settings, {"playing": False})
+        show.change_settings({"playing": False})
 
 
 @router.post("/api/photos", status_code=201)
@@ -122,11 +120,10 @@ def try_crop(request: Request, photo_id: int, crop: CropChange = Query()):
 
 @router.patch("/api/photos/{photo_id}", status_code=204)
 def change_photo(request: Request, photo_id: int, change: PhotoChange):
-    settings = request.app.state.settings
     if change.in_show is not None:
-        photos.set_in_show(settings, photo_id, change.in_show)
+        photos.set_in_show(photo_id, change.in_show)
     if change.crop is not None:
-        photos.change_crop(settings, photo_id, make_crop(change.crop))
+        photos.change_crop(request.app.state.settings, photo_id, make_crop(change.crop))
 
 
 @router.delete("/api/photos/{photo_id}", status_code=204)

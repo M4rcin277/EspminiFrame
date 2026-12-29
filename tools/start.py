@@ -38,7 +38,8 @@ def main() -> None:
             if programs[0].poll() is not None or time.monotonic() > deadline:
                 raise SystemExit("Serwer nie ruszył. Powód jest wyżej.")
 
-        token = db.get_frame(settings.db_file)["frame_token"]
+        db.init_db(settings.db_file)
+        token = db.get_frame().frame_token
         programs.append(subprocess.Popen(
             [sys.executable, TOOLS_DIR / "fake_frame.py", f"--token={token}", "--server", address]
         ))

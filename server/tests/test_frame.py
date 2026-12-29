@@ -7,8 +7,8 @@ from app import db
 
 
 @pytest.fixture
-def headers(client, settings):
-    return {"Authorization": f"Bearer {db.get_frame(settings.db_file)['frame_token']}"}
+def headers(client):
+    return {"Authorization": f"Bearer {db.get_frame().frame_token}"}
 
 
 @pytest.fixture
@@ -64,9 +64,9 @@ def test_page_knows_what_frame_shows(client, page, headers, add):
     assert frame(client, page)["current_photo_id"] == photo_id
 
 
-def test_silent_frame_is_offline(client, page, settings, headers):
+def test_silent_frame_is_offline(client, page, headers):
     sync(client, headers)
-    db.update_frame(settings.db_file, {"last_seen": "2020-01-01T00:00:00+00:00"})
+    db.update_frame({"last_seen": "2020-01-01T00:00:00+00:00"})
 
     assert frame(client, page)["online"] is False
 
@@ -106,13 +106,13 @@ def test_pause_and_missing_photo(client, page, headers):
     assert client.post(f"{page}/api/show", json={"action": "photo"}).status_code == 404
 
 
-def test_shown_time_counts_from_photo_change(client, page, settings, headers, add):
+def test_shown_time_counts_from_photo_change(client, page, headers, add):
     first, second = add(), add()
     assert frame(client, page)["shown_for_s"] is None
 
     sync(client, headers, first)
     minute_ago = datetime.now(timezone.utc) - timedelta(seconds=60)
-    db.update_frame(settings.db_file, {"current_since": minute_ago.isoformat()})
+    db.update_frame({"current_since": minute_ago.isoformat()})
     sync(client, headers, first)
     assert 60 <= frame(client, page)["shown_for_s"] < 70
 

@@ -82,7 +82,7 @@ flowchart TD
 
 | Część | Użyte |
 |---|---|
-| Serwer | Python, FastAPI, SQLite, Pillow |
+| Serwer | Python, FastAPI, SQLAlchemy, SQLite, Pillow |
 | Strona | HTML, CSS, JavaScript bez frameworka |
 | Ramka | ESP32-C3, C++, PlatformIO |
 | Testy | pytest |
